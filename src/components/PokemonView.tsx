@@ -3,6 +3,7 @@ import { getJSON } from "../lib/api";
 import { GENS } from "../lib/constants";
 import { useAsync, useDocumentTitle } from "../lib/hooks";
 import { useLang, useT } from "../lib/i18n";
+import { useLevel } from "../lib/level";
 import type { Lang } from "../lib/lang";
 import type { EvolutionChain, Pokemon, PokemonForm, PokemonSpecies } from "../lib/pokeapi-types";
 import {
@@ -76,7 +77,7 @@ export function PokemonView({
   onToggleFavorite: () => void;
 }) {
   const state = useAsync(() => loadPokemon(entry.id), [entry.id]);
-  const [level, setLevel] = useState(50);
+  const [level, setLevel] = useLevel();
   const [openMove, setOpenMove] = useState<string | null>(null);
   const lang = useLang();
   const t = useT();
