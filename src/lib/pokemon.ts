@@ -1,6 +1,9 @@
-import { GENS, MOVE_TABS, NAME_OVERRIDES, POWER_NOTES, SPECIAL_TYPES_GEN3, VG_RANK, attackTypes, genOfVg } from "./constants";
+import { GENS, MOVE_TABS, POWER_NOTES, SPECIAL_TYPES_GEN3, VG_RANK, attackTypes, genOfVg } from "./constants";
 import type { Gen, LearnMethod } from "./constants";
-import type { ChainLink, EvolutionDetail, Move, NamedRef, Pokemon, PokemonForm, PokemonType } from "./pokeapi-types";
+import type { ChainLink, EvolutionDetail, NamedRef, Pokemon, PokemonForm, PokemonType } from "./pokeapi-types";
+import type { Lang, Localized } from "./lang";
+import { itemName, locationName, pretty, speciesName, typeName } from "./names";
+import { STRINGS } from "./strings";
 import type { Version } from "./types";
 import MACHINES from "../data/machines.json";
 import MOVE_DATA from "../data/moves.json";
@@ -11,20 +14,19 @@ const SPRITES = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprite
 
 export const idFromUrl = (url: string) => Number(url.match(/\/(\d+)\/?$/)![1]);
 
-export const pretty = (slug: string) =>
-  NAME_OVERRIDES[slug] ?? slug.split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+export { pretty };
 
-const isEnglish = (entry: { language: NamedRef }) => entry.language.name === "en";
+const inLang = (lang: Lang) => (entry: { language: NamedRef }) => entry.language.name === lang;
 
-/** The English entry of a localized list (names, genera, effects, …), if any. */
-export const english = <T extends { language: NamedRef }>(entries: T[] | undefined): T | undefined =>
-  entries?.find(isEnglish);
+/** The entry of a localized list (names, genera, effects, …) in `lang`, else the English one. */
+export const localized = <T extends { language: NamedRef }>(entries: T[] | undefined, lang: Lang): T | undefined =>
+  entries?.find(inLang(lang)) ?? entries?.find(inLang("en"));
 
-export const englishName = (names: { language: NamedRef; name: string }[] | undefined, fallback: string) =>
-  english(names)?.name ?? pretty(fallback);
+export const localName = (names: { language: NamedRef; name: string }[] | undefined, fallback: string, lang: Lang) =>
+  localized(names, lang)?.name ?? pretty(fallback);
 
 const ROMAN_VALUES: Record<string, number> = { i: 1, ii: 2, iii: 3, iv: 4, v: 5, vi: 6, vii: 7, viii: 8, ix: 9 };
-const genNumber = (ref: NamedRef) => ROMAN_VALUES[ref.name.replace("generation-", "")] ?? 99;
+export const genNumber = (ref: NamedRef) => ROMAN_VALUES[ref.name.replace("generation-", "")] ?? 99;
 
 // Version-group ids (Game.rank) are chronological except Colosseum (12) and XD (13),
 // which are Gen 3 spin-offs released alongside Gen 4/5.
@@ -55,12 +57,12 @@ export function varietiesInGame(varieties: Variety[], vg: string): Variety[] {
 }
 
 /** Full name for headings, e.g. "Mega Charizard X" or "Heat Rotom". */
-export const varietyTitle = (v: Variety, speciesName: string) =>
-  (!v.isDefault && english(v.form?.names)?.name) || speciesName;
+export const varietyTitle = (v: Variety, speciesName: string, lang: Lang) =>
+  (!v.isDefault && localized(v.form?.names, lang)?.name) || speciesName;
 
 /** Short name for the form switcher, e.g. "Attack Forme" or "Mega Charizard X". */
-export const varietyLabel = (v: Variety, speciesName: string) =>
-  english(v.form?.form_names)?.name || (!v.isDefault && english(v.form?.names)?.name) || speciesName;
+export const varietyLabel = (v: Variety, speciesName: string, lang: Lang) =>
+  localized(v.form?.form_names, lang)?.name || (!v.isDefault && localized(v.form?.names, lang)?.name) || speciesName;
 
 // ---------- generation-correct data ----------
 
@@ -76,6 +78,24 @@ export function typesForGen(p: Pokemon, gen: Gen): string[] {
   return (pastForGen(p.past_types, gen)?.types ?? p.types).map((t) => t.type.name);
 }
 
+export interface AbilityRef {
+  slug: string;
+  hidden: boolean;
+}
+
+/** The abilities a Pokémon had in the given gen, by slot. Hidden abilities only exist from Gen 5 on. */
+export function abilitiesForGen(p: Pokemon, gen: Gen): AbilityRef[] {
+  const slots = new Map(p.abilities.map((a) => [a.slot, a as { ability: NamedRef | null; is_hidden: boolean; slot: number }]));
+  const later = (p.past_abilities ?? [])
+    .filter((e) => genNumber(e.generation) >= gen)
+    .sort((a, b) => genNumber(b.generation) - genNumber(a.generation)); // apply oldest last
+  for (const entry of later) for (const a of entry.abilities) slots.set(a.slot, a);
+  return [...slots.values()]
+    .filter((a) => a.ability && (gen >= 5 || !a.is_hidden))
+    .sort((a, b) => a.slot - b.slot)
+    .map((a) => ({ slug: a.ability!.name, hidden: a.is_hidden }));
+}
+
 export function statsForGen(p: Pokemon, gen: Gen): Record<string, number> {
   const stats = Object.fromEntries(p.stats.map((s) => [s.stat.name, s.base_stat]));
   const later = (p.past_stats ?? [])
@@ -88,9 +108,9 @@ export function statsForGen(p: Pokemon, gen: Gen): Record<string, number> {
 /** Fields of a move that changed between games (PokéAPI's past_values). */
 type ChangingField = "type" | "power" | "accuracy" | "pp" | "effectChance";
 
-/** A move's table data, generated by scripts/generate-move-data.ts into src/data/moves.json. */
+/** A move's table data, generated by scripts/generate-data.ts into src/data/moves.json. */
 export interface MoveData {
-  name: string; // English
+  names: Localized;
   type: string;
   category: string; // physical / special / status, as split from Gen 4 on
   power: number | null;
@@ -106,12 +126,12 @@ export interface MoveData {
 const MOVES: Record<string, MoveData> = MOVE_DATA;
 
 export interface MoveInfo {
-  name: string;
+  names: Localized;
   type: string;
   category: string;
   power: number | null;
-  powerLabel: string;
-  powerNote: string | null;
+  powerLabel: Localized;
+  powerNote: Localized | null;
   accuracy: number | null;
   pp: number | null;
   priority: number;
@@ -119,11 +139,17 @@ export interface MoveInfo {
   effectChance: number | null;
 }
 
+const NO_POWER: Localized = { en: "—", de: "—" };
+const VARIES: Localized = { en: "Varies", de: "Variiert" };
+
 /** Stand-in for a move missing from the generated data. */
 const placeholderMove = (slug: string): MoveInfo => ({
-  name: pretty(slug), type: "unknown", category: "status", power: null, powerLabel: "—", powerNote: null,
+  names: { en: pretty(slug), de: pretty(slug) }, type: "unknown", category: "status", power: null, powerLabel: NO_POWER, powerNote: null,
   accuracy: null, pp: null, priority: 0, target: "", effectChance: null,
 });
+
+/** A move's name, from the bundled data. */
+export const moveName = (slug: string, lang: Lang) => MOVES[slug]?.names[lang] ?? pretty(slug);
 
 /** A move as it was in the given game. */
 export function moveForVg(slug: string, vg: string): MoveInfo {
@@ -143,14 +169,15 @@ export function moveForVg(slug: string, vg: string): MoveInfo {
   if (category !== "status" && genOfVg(vg) <= 3) category = SPECIAL_TYPES_GEN3.has(type) ? "special" : "physical";
 
   let power = pick("power");
-  let powerLabel = power ? String(power) : "—";
-  let powerNote: string | null = null;
+  let powerLabel = power ? { en: String(power), de: String(power) } : NO_POWER;
+  let powerNote: Localized | null = null;
   if (category !== "status" && (power === null || power <= 1)) {
-    [powerLabel, powerNote] = POWER_NOTES[slug] ?? ["Varies", null];
+    powerLabel = POWER_NOTES[slug]?.label ?? VARIES;
+    powerNote = POWER_NOTES[slug]?.note ?? null;
     power = null;
   }
   return {
-    name: m.name,
+    names: m.names,
     type,
     category,
     power,
@@ -164,20 +191,33 @@ export function moveForVg(slug: string, vg: string): MoveInfo {
   };
 }
 
-// In-game description from the selected game, else the closest earlier one.
-export function flavorTextForVg(m: Move, vg: string): string {
-  const entries = m.flavor_text_entries.filter(isEnglish);
+type FlavorTexts = { flavor_text_entries: { language: NamedRef; flavor_text: string; version_group: NamedRef }[] };
+
+/**
+ * In-game description (of a move, ability, …) from the selected game, else the
+ * closest earlier one. PokéAPI only has German texts from X/Y on, so for older
+ * games the earliest later one stands in before falling back to English.
+ */
+export function flavorTextForVg(m: FlavorTexts, vg: string, lang: Lang): string {
   const rank = VG_RANK[vg];
-  const best = entries
-    .filter((e) => vgRank(e.version_group) <= rank)
-    .sort((a, b) => vgRank(b.version_group) - vgRank(a.version_group))[0];
+  const byRank = (a: { version_group: NamedRef }, b: { version_group: NamedRef }) => vgRank(a.version_group) - vgRank(b.version_group);
+  const pickFrom = (entries: FlavorTexts["flavor_text_entries"]) =>
+    entries.filter((e) => vgRank(e.version_group) <= rank).sort(byRank).at(-1) ?? entries.sort(byRank)[0];
+  const best = pickFrom(m.flavor_text_entries.filter(inLang(lang))) ?? pickFrom(m.flavor_text_entries.filter(inLang("en")));
   // PokéAPI keeps the games' line-break hyphens as soft hyphens (U+00AD).
-  return (best ?? entries[0])?.flavor_text.replace(/\s+/g, " ").replace(/\u00AD /g, "").trim() ?? "";
+  return best?.flavor_text.replace(/\s+/g, " ").replace(/\u00AD /g, "").trim() ?? "";
 }
 
-export function shortEffect(m: Move, effectChance: number | null): string {
-  return (english(m.effect_entries)?.short_effect ?? "")
+/** The effect summary in `lang`, else English (PokéAPI has no German move effects). */
+export function shortEffect(
+  m: { effect_entries: { language: NamedRef; short_effect: string }[] },
+  effectChance: number | null,
+  lang: Lang,
+): { text: string; lang: Lang } {
+  const entry = localized(m.effect_entries, lang);
+  const text = (entry?.short_effect ?? "")
     .replaceAll("$effect_chance", String(effectChance ?? ""));
+  return { text, lang: entry?.language.name === lang ? lang : "en" };
 }
 
 // ---------- type matchups ----------
@@ -192,6 +232,25 @@ export function damageTaken(types: PokemonType[], gen: Gen): Record<string, numb
     for (const t of rel.no_damage_from) if (t.name in mult) mult[t.name] = 0;
   }
   return mult;
+}
+
+// ---------- catch rate ----------
+
+// Capture rates cluster (3 legendaries, 45 starters, 255 early bugs…), so the
+// 0–5 ease scale uses thresholds that keep those clusters apart.
+// Upper bound of each level; labels are in strings.ts (catchLevels).
+const CATCH_LEVELS = [3, 30, 60, 120, 190, 255];
+
+/** 0 (legendary) … 5 (very easy). */
+export const catchLevel = (rate: number) => CATCH_LEVELS.findIndex((max) => rate <= max);
+
+/**
+ * Approximate chance a plain Poké Ball catches it, no status condition (Gen 3–6).
+ * The catch value is rate × (3·maxHP − 2·HP) / (3·maxHP), and a throw succeeds
+ * with roughly value / 255: rate / 765 at full HP, about rate / 255 at 1 HP.
+ */
+export function catchChance(rate: number, hp: "full" | "one"): number {
+  return Math.min(1, rate / (hp === "full" ? 765 : 255));
 }
 
 // ---------- stat calculator ----------
@@ -215,32 +274,34 @@ function detailsForVg(details: EvolutionDetail[], vg: string): EvolutionDetail[]
   return applicable.filter((d) => rankOf(d) === best);
 }
 
-function describeDetail(d: EvolutionDetail): string {
+function describeDetail(d: EvolutionDetail, lang: Lang): string {
+  const t = STRINGS[lang].evo;
   const parts: string[] = [];
   const trig = d.trigger?.name;
-  if (trig === "use-item" && d.item) parts.push(`Use ${pretty(d.item.name)}`);
-  else if (trig === "trade") parts.push("Trade");
-  else if (trig === "shed") parts.push("Lv. 20, spare slot + Poké Ball");
-  else if (trig === "level-up") parts.push(d.min_level ? `Lv. ${d.min_level}` : "Level up");
+  if (trig === "use-item" && d.item) parts.push(t.use(itemName(d.item.name, lang)));
+  else if (trig === "trade") parts.push(t.trade);
+  else if (trig === "shed") parts.push(t.shed);
+  else if (trig === "level-up") parts.push(d.min_level ? t.level(d.min_level) : t.levelUp);
   else if (trig) parts.push(pretty(trig));
 
-  if (d.held_item) parts.push(`holding ${pretty(d.held_item.name)}`);
-  if (d.trade_species) parts.push(`for ${pretty(d.trade_species.name)}`);
-  if (d.min_happiness) parts.push("high friendship");
-  if (d.min_beauty) parts.push("high Beauty");
-  if (d.min_affection) parts.push("high affection");
-  if (d.known_move) parts.push(`knowing ${pretty(d.known_move.name)}`);
-  if (d.known_move_type) parts.push(`knowing a ${pretty(d.known_move_type.name)} move`);
-  if (d.location) parts.push(`at ${pretty(d.location.name.replace(/^(hoenn|kanto|sinnoh|unova|kalos)-/, ""))}`);
-  if (d.gender === 1) parts.push("(female)");
-  if (d.gender === 2) parts.push("(male)");
-  if (d.time_of_day) parts.push(`(${d.time_of_day})`);
-  if (d.party_species) parts.push(`with ${pretty(d.party_species.name)} in party`);
-  if (d.party_type) parts.push(`with a ${pretty(d.party_type.name)} type in party`);
-  if (d.relative_physical_stats === 1) parts.push("Atk > Def");
-  if (d.relative_physical_stats === -1) parts.push("Atk < Def");
-  if (d.relative_physical_stats === 0) parts.push("Atk = Def");
-  if (d.needs_overworld_rain) parts.push("in rain");
+  if (d.held_item) parts.push(t.holding(itemName(d.held_item.name, lang)));
+  if (d.trade_species) parts.push(t.tradeFor(speciesName(d.trade_species.name, lang)));
+  if (d.min_happiness) parts.push(t.friendship);
+  if (d.min_beauty) parts.push(t.beauty);
+  if (d.min_affection) parts.push(t.affection);
+  if (d.known_move) parts.push(t.knowing(moveName(d.known_move.name, lang)));
+  if (d.known_move_type) parts.push(t.knowingType(typeName(d.known_move_type.name, lang)));
+  if (d.location) parts.push(t.at(locationName(d.location.name, lang)));
+  if (d.gender === 1) parts.push(t.female);
+  if (d.gender === 2) parts.push(t.male);
+  if (d.time_of_day) parts.push(t.timeOfDay[d.time_of_day] ?? `(${d.time_of_day})`);
+  if (d.party_species) parts.push(t.party(speciesName(d.party_species.name, lang)));
+  if (d.party_type) parts.push(t.partyType(typeName(d.party_type.name, lang)));
+  if (d.relative_physical_stats === 1) parts.push(t.atkGtDef);
+  if (d.relative_physical_stats === -1) parts.push(t.atkLtDef);
+  if (d.relative_physical_stats === 0) parts.push(t.atkEqDef);
+  if (d.needs_overworld_rain) parts.push(t.rain);
+  if (d.turn_upside_down) parts.push(t.upsideDown);
   return parts.join(", ").replace(/, \(/g, " (");
 }
 
@@ -255,7 +316,7 @@ export interface EvoNode {
  * A dropped species' evolutions take its place, so Gen 4 babies don't hide
  * their chain in Gen 3 (Happiny → Chansey → Blissey shows Chansey → Blissey).
  */
-export function evolutionStages(chain: ChainLink, version: Version): EvoNode[][] {
+export function evolutionStages(chain: ChainLink, version: Version, lang: Lang): EvoNode[][] {
   const maxId = GENS[version.gen].maxId;
   const stages: EvoNode[][] = [];
   (function walk(node: ChainLink, depth: number) {
@@ -266,7 +327,7 @@ export function evolutionStages(chain: ChainLink, version: Version): EvoNode[][]
     }
     const how = depth === 0
       ? ""
-      : [...new Set(detailsForVg(node.evolution_details, version.vg).map(describeDetail))].join(" / ");
+      : [...new Set(detailsForVg(node.evolution_details, version.vg).map((d) => describeDetail(d, lang)))].join(" / ");
     (stages[depth] ??= []).push({ id, slug: node.species.name, how });
     node.evolves_to.forEach((child) => walk(child, depth + 1));
   })(chain, 0);
@@ -302,7 +363,7 @@ export function movesKnownAt(levelUp: LearnedMove[], level: number): Set<Learned
 }
 
 export function movesByMethod(p: Pokemon, vg: string): Record<LearnMethod, LearnedMove[]> {
-  const groups = Object.fromEntries(MOVE_TABS.map((t) => [t.method, [] as LearnedMove[]])) as Record<LearnMethod, LearnedMove[]>;
+  const groups = Object.fromEntries(MOVE_TABS.map((method) => [method, [] as LearnedMove[]])) as Record<LearnMethod, LearnedMove[]>;
   for (const m of p.moves) {
     for (const d of m.version_group_details) {
       if (d.version_group.name !== vg) continue;
@@ -335,20 +396,19 @@ export function machineForVg(slug: string, vg: string): MachineNumber | null {
   return match ? { kind: match[1] as MachineNumber["kind"], number: Number(match[2]) } : null;
 }
 
-export const machineLabel = (m: MachineNumber) => `${m.kind.toUpperCase()}${String(m.number).padStart(2, "0")}`;
-
-const MACHINE_GROUPS = [
-  { kind: "hm", title: "HM" },
-  { kind: "tm", title: "TM" },
-] as const;
+/** E.g. "HM01" (or "VM01" in German). */
+export const machineLabel = (m: MachineNumber, lang: Lang) =>
+  `${STRINGS[lang].machineKinds[m.kind]}${String(m.number).padStart(2, "0")}`;
 
 /** HMs first, then TMs, each by number; moves whose machine is unknown go last. */
-export function groupByMachine<T extends { machine: MachineNumber | null }>(rows: T[]): { title: string; rows: T[] }[] {
+export function groupByMachine<T extends { machine: MachineNumber | null }>(
+  rows: T[],
+): { kind: MachineNumber["kind"] | "other"; rows: T[] }[] {
   const byNumber = (a: T, b: T) => a.machine!.number - b.machine!.number;
-  const groups: { title: string; rows: T[] }[] = MACHINE_GROUPS.map(({ kind, title }) => ({
-    title,
+  const groups: { kind: MachineNumber["kind"] | "other"; rows: T[] }[] = (["hm", "tm"] as const).map((kind) => ({
+    kind,
     rows: rows.filter((r) => r.machine?.kind === kind).sort(byNumber),
   }));
-  groups.push({ title: "Other", rows: rows.filter((r) => !r.machine) });
+  groups.push({ kind: "other", rows: rows.filter((r) => !r.machine) });
   return groups.filter((g) => g.rows.length);
 }

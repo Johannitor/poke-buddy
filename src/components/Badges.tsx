@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { TYPE_COLORS } from "../lib/constants";
-import { pretty } from "../lib/pokemon";
+import { useLang, useT } from "../lib/i18n";
+import { typeName } from "../lib/names";
 
 // ---------- icons (16×16, white; drawn in the spirit of the in-game ones) ----------
 
@@ -99,8 +100,9 @@ const CATEGORY_COLORS: Record<string, [string, string]> = {
 // ---------- badges ----------
 
 const BADGE =
-  "items-center gap-1 rounded-md py-0.5 text-[11px] font-bold uppercase " +
-  "whitespace-nowrap text-white shadow-[inset_0_-2px_0_rgba(0,0,0,0.2)] [text-shadow:0_1px_1px_rgba(0,0,0,0.4)]";
+  "items-center gap-1 rounded-[3px] py-0.5 text-[11px] font-bold uppercase whitespace-nowrap text-white " +
+  "shadow-[inset_0_1px_0_rgba(255,255,255,0.3),inset_0_-2px_0_rgba(0,0,0,0.25),0_0_0_1px_var(--color-ink),0_2px_0_1px_var(--color-ink)] " +
+  "[text-shadow:0_1px_0_rgba(0,0,0,0.45)]";
 
 function Icon({ children }: { children: ReactNode }) {
   return (
@@ -110,31 +112,41 @@ function Icon({ children }: { children: ReactNode }) {
   );
 }
 
-/** Type chip; `compact` drops the icon and centres the label (for narrow table cells). */
-export function TypeBadge({ type, compact = false }: { type: string; compact?: boolean }) {
-  const c = TYPE_COLORS[type] ?? TYPE_COLORS.unknown;
-  const background = `linear-gradient(color-mix(in srgb, ${c} 88%, #fff), color-mix(in srgb, ${c} 80%, #000))`;
-  if (compact) {
-    return (
-      <span className={`${BADGE} flex w-full justify-center text-[10px]`} style={{ background }}>
-        {pretty(type)}
-      </span>
-    );
-  }
+/** A badge with an icon in front of its label, on the given background. */
+function IconBadge({ icon, background, children }: { icon: ReactNode; background: string; children: ReactNode }) {
   return (
     <span className={`${BADGE} inline-flex pl-1 pr-2 tracking-wide`} style={{ background }}>
-      <Icon>{TYPE_ICONS[type] ?? TYPE_ICONS.unknown}</Icon>
-      {pretty(type)}
+      <Icon>{icon}</Icon>
+      {children}
     </span>
   );
 }
 
+/** Type chip; `compact` drops the icon and centres the label (for narrow table cells). */
+export function TypeBadge({ type, compact = false }: { type: string; compact?: boolean }) {
+  const c = TYPE_COLORS[type] ?? TYPE_COLORS.unknown;
+  const name = typeName(type, useLang());
+  const background = `linear-gradient(color-mix(in srgb, ${c} 88%, #fff), color-mix(in srgb, ${c} 80%, #000))`;
+  if (compact) {
+    return (
+      <span className={`${BADGE} flex w-full justify-center text-[10px]`} style={{ background }}>
+        {name}
+      </span>
+    );
+  }
+  return (
+    <IconBadge icon={TYPE_ICONS[type] ?? TYPE_ICONS.unknown} background={background}>
+      {name}
+    </IconBadge>
+  );
+}
+
 export function CategoryBadge({ category }: { category: string }) {
+  const t = useT();
   const [top, bottom] = CATEGORY_COLORS[category] ?? CATEGORY_COLORS.status;
   return (
-    <span className={`${BADGE} inline-flex pl-1 pr-2 tracking-wide`} style={{ background: `linear-gradient(${top}, ${bottom})` }}>
-      <Icon>{CATEGORY_ICONS[category]}</Icon>
-      {pretty(category)}
-    </span>
+    <IconBadge icon={CATEGORY_ICONS[category]} background={`linear-gradient(${top}, ${bottom})`}>
+      {t.categories[category] ?? category}
+    </IconBadge>
   );
 }

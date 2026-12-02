@@ -18,6 +18,7 @@ export interface PokemonSpecies {
   name: string;
   names: (Localized & { name: string })[];
   genera: (Localized & { genus: string })[];
+  capture_rate: number; // 3–255, higher is easier; the latest value, PokéAPI keeps no history
   varieties: { is_default: boolean; pokemon: NamedRef }[];
   evolution_chain: { url: string };
 }
@@ -25,6 +26,12 @@ export interface PokemonSpecies {
 interface TypeSlot {
   slot: number;
   type: NamedRef;
+}
+
+interface AbilitySlot {
+  ability: NamedRef;
+  is_hidden: boolean;
+  slot: number;
 }
 
 interface StatEntry {
@@ -37,6 +44,9 @@ export interface Pokemon {
   name: string;
   types: TypeSlot[];
   past_types?: { generation: NamedRef; types: TypeSlot[] }[];
+  abilities: AbilitySlot[];
+  // `ability: null` means the slot didn't exist yet (e.g. no hidden ability before Gen 5).
+  past_abilities?: { generation: NamedRef; abilities: (Omit<AbilitySlot, "ability"> & { ability: NamedRef | null })[] }[];
   stats: StatEntry[];
   past_stats?: { generation: NamedRef; stats: StatEntry[] }[];
   sprites: {
@@ -82,6 +92,7 @@ export interface EvolutionDetail {
   time_of_day: string;
   relative_physical_stats: number | null;
   needs_overworld_rain: boolean;
+  turn_upside_down?: boolean;
 }
 
 export interface ChainLink {
@@ -97,6 +108,14 @@ export interface EvolutionChain {
 // Only the texts: a move's numbers come from the generated src/data/moves.json.
 export interface Move {
   name: string;
+  effect_entries: (Localized & { short_effect: string })[];
+  flavor_text_entries: (Localized & { flavor_text: string; version_group: NamedRef })[];
+}
+
+export interface Ability {
+  name: string;
+  generation: NamedRef; // the generation that introduced it
+  names: (Localized & { name: string })[];
   effect_entries: (Localized & { short_effect: string })[];
   flavor_text_entries: (Localized & { flavor_text: string; version_group: NamedRef })[];
 }

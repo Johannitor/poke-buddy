@@ -1,13 +1,20 @@
 import type { ReactNode } from "react";
 import { GENS, GEN_LIST, defaultGame, isGen } from "../lib/constants";
+import { useLang, useT } from "../lib/i18n";
+import { LANGS } from "../lib/lang";
+import type { Lang } from "../lib/lang";
+import { routeHref } from "../lib/route";
 import type { Route } from "../lib/route";
-import type { SpeciesEntry } from "../lib/types";
 import { SearchBox } from "./SearchBox";
+import type { SearchBoxProps } from "./SearchBox";
+import { PixelTitle, TileButton } from "./ui";
 
 function Select({ label, value, onChange, children }: { label: string; value: string; onChange: (v: string) => void; children: ReactNode }) {
   return (
-    <label className="flex items-center overflow-hidden rounded-lg border border-line bg-panel-2">
-      <span className="pl-2.5 pr-2 text-xs uppercase tracking-wide text-muted">{label}</span>
+    <label className="tile tile-hover tile-focus flex items-center">
+      <PixelTitle as="span" className="pl-2.5 pr-1 text-[8px]">
+        {label}
+      </PixelTitle>
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -19,16 +26,28 @@ function Select({ label, value, onChange, children }: { label: string; value: st
   );
 }
 
-export function Header({ route, species, navigate }: { route: Route; species: SpeciesEntry[]; navigate: (r: Route) => void }) {
+export function Header({
+  route,
+  search,
+  navigate,
+  onLang,
+}: {
+  route: Route;
+  search: SearchBoxProps;
+  navigate: (r: Route) => void;
+  onLang: (lang: Lang) => void;
+}) {
+  const lang = useLang();
+  const t = useT();
   return (
-    <header className="sticky top-0 z-10 flex flex-wrap items-center gap-4 border-b border-line bg-bg/90 px-5 py-3 backdrop-blur">
-      <div className="text-[17px] font-bold">
+    <header className="sticky top-0 z-10 flex flex-wrap items-center gap-4 border-b border-line bg-black px-5 py-3">
+      <a href={routeHref({ ...route, slug: null, form: null })} className="font-[family-name:var(--font-pixel)] text-[13px] no-underline">
         Poké<span className="text-accent">Buddy</span>
-      </div>
+      </a>
 
       <div className="flex gap-2">
         <Select
-          label="Gen"
+          label={t.gen}
           value={String(route.gen)}
           onChange={(v) => {
             const gen = Number(v);
@@ -41,16 +60,24 @@ export function Header({ route, species, navigate }: { route: Route; species: Sp
             </option>
           ))}
         </Select>
-        <Select label="Game" value={route.vg} onChange={(vg) => navigate({ ...route, vg })}>
+        <Select label={t.game} value={route.vg} onChange={(vg) => navigate({ ...route, vg })}>
           {GENS[route.gen].games.map((g) => (
             <option key={g.vg} value={g.vg}>
-              {g.label}
+              {g.label[lang]}
             </option>
           ))}
         </Select>
       </div>
 
-      <SearchBox species={species} gen={route.gen} onSelect={(s) => navigate({ ...route, slug: s.slug, form: null })} />
+      <div className="ml-auto flex gap-2 text-xs font-semibold" role="group" aria-label={t.language}>
+        {LANGS.map((l) => (
+          <TileButton key={l} onClick={() => onLang(l)} pressed={l === lang} lang={l} className="px-2.5 py-1.5 uppercase">
+            {l}
+          </TileButton>
+        ))}
+      </div>
+
+      <SearchBox {...search} />
     </header>
   );
 }
