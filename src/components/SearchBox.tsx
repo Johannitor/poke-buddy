@@ -6,6 +6,7 @@ import { LANGS } from "../lib/lang";
 import type { Lang } from "../lib/lang";
 import { dexNo, spriteFor } from "../lib/pokemon";
 import type { SpeciesEntry } from "../lib/types";
+import { RemoveButton } from "./ui";
 
 const MAX_RESULTS = 8;
 
@@ -174,7 +175,7 @@ export function SearchBox({
               </span>
               <span className="ml-auto text-xs tabular-nums text-muted">{dexNo(s.id)}</span>
               {showRecent && (
-                <button
+                <RemoveButton
                   onMouseDown={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
@@ -182,10 +183,7 @@ export function SearchBox({
                   }}
                   aria-label={t.removeNameFromHistory(s.names[lang])}
                   title={t.removeFromHistory}
-                  className="grid size-5 cursor-pointer place-items-center rounded-[3px] text-muted hover:bg-line hover:text-text"
-                >
-                  ×
-                </button>
+                />
               )}
             </li>
           ))}

@@ -112,6 +112,16 @@ function Icon({ children }: { children: ReactNode }) {
   );
 }
 
+/** A badge with an icon in front of its label, on the given background. */
+function IconBadge({ icon, background, children }: { icon: ReactNode; background: string; children: ReactNode }) {
+  return (
+    <span className={`${BADGE} inline-flex pl-1 pr-2 tracking-wide`} style={{ background }}>
+      <Icon>{icon}</Icon>
+      {children}
+    </span>
+  );
+}
+
 /** Type chip; `compact` drops the icon and centres the label (for narrow table cells). */
 export function TypeBadge({ type, compact = false }: { type: string; compact?: boolean }) {
   const c = TYPE_COLORS[type] ?? TYPE_COLORS.unknown;
@@ -125,10 +135,9 @@ export function TypeBadge({ type, compact = false }: { type: string; compact?: b
     );
   }
   return (
-    <span className={`${BADGE} inline-flex pl-1 pr-2 tracking-wide`} style={{ background }}>
-      <Icon>{TYPE_ICONS[type] ?? TYPE_ICONS.unknown}</Icon>
+    <IconBadge icon={TYPE_ICONS[type] ?? TYPE_ICONS.unknown} background={background}>
       {name}
-    </span>
+    </IconBadge>
   );
 }
 
@@ -136,9 +145,8 @@ export function CategoryBadge({ category }: { category: string }) {
   const t = useT();
   const [top, bottom] = CATEGORY_COLORS[category] ?? CATEGORY_COLORS.status;
   return (
-    <span className={`${BADGE} inline-flex pl-1 pr-2 tracking-wide`} style={{ background: `linear-gradient(${top}, ${bottom})` }}>
-      <Icon>{CATEGORY_ICONS[category]}</Icon>
+    <IconBadge icon={CATEGORY_ICONS[category]} background={`linear-gradient(${top}, ${bottom})`}>
       {t.categories[category] ?? category}
-    </span>
+    </IconBadge>
   );
 }

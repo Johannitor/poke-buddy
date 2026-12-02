@@ -6,7 +6,8 @@ import { useT } from "../lib/i18n";
 import type { PokemonType } from "../lib/pokeapi-types";
 import { damageTaken } from "../lib/pokemon";
 import { TypeBadge } from "./Badges";
-import { Card } from "./Card";
+import { Card, CardSection } from "./Card";
+import { PixelTitle } from "./ui";
 
 const COLUMNS = [
   { mult: 0.25, label: "¼×", cls: "bg-[#6fcf7a]/20 text-[#a8e6ae]" },
@@ -56,12 +57,14 @@ export function TypeMatchups({ types, gen }: { types: string[]; gen: Gen }) {
           </tbody>
         </table>
         {immune.length > 0 && (
-          <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-line pt-3">
-            <span className="pixel-title mr-1">{t.noEffectFrom}</span>
+          <CardSection className="mt-3 flex flex-wrap items-center gap-1.5">
+            <PixelTitle as="span" className="mr-1">
+              {t.noEffectFrom}
+            </PixelTitle>
             {immune.map((type) => (
               <TypeBadge key={type} type={type} />
             ))}
-          </div>
+          </CardSection>
         )}
       </>
     );

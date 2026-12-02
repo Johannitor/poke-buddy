@@ -14,7 +14,7 @@ import type { Variety } from "../lib/pokemon";
 import type { SpeciesEntry, Version } from "../lib/types";
 import { Abilities } from "./Abilities";
 import { TypeBadge } from "./Badges";
-import { Card, Message } from "./Card";
+import { Card, CardSection, Message } from "./Card";
 import { CatchRate } from "./CatchRate";
 import { Evolution } from "./Evolution";
 import { MoveDialog } from "./MoveDialog";
@@ -22,6 +22,7 @@ import { LevelControl } from "./LevelControl";
 import { Moves } from "./Moves";
 import { StatCalculator } from "./StatCalculator";
 import { TypeMatchups } from "./TypeMatchups";
+import { TileButton } from "./ui";
 
 // A variety's default form shares its name, so it can be fetched without the
 // (much larger) Pokémon resource; that tells us which game introduced it.
@@ -143,20 +144,18 @@ export function PokemonView({
             </div>
 
             {available.length > 1 && (
-              <div className="mt-4 flex flex-wrap gap-1.5 border-t border-line pt-3" role="group" aria-label={t.form}>
+              <CardSection className="mt-4 flex flex-wrap gap-1.5" role="group" aria-label={t.form}>
                 {available.map((v) => (
-                  <button
+                  <TileButton
                     key={v.pokemon.name}
                     onClick={() => onForm(v.isDefault ? null : v.pokemon.name)}
-                    aria-pressed={v === current}
-                    className={`tile tile-hover cursor-pointer px-3 py-1 text-xs ${
-                      v === current ? "tile-pressed text-text" : "text-muted hover:text-text"
-                    }`}
+                    pressed={v === current}
+                    className="px-3 py-1 text-xs"
                   >
                     {varietyLabel(v, speciesName, lang)}
-                  </button>
+                  </TileButton>
                 ))}
-              </div>
+              </CardSection>
             )}
 
             <CatchRate rate={species.capture_rate} />

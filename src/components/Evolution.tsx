@@ -7,6 +7,7 @@ import type { Version } from "../lib/types";
 import { Card } from "./Card";
 import { Tooltip } from "./Tooltip";
 import type { TriggerProps } from "./Tooltip";
+import { hoverTile } from "./ui";
 
 // Stages share the width and line up from the top; all cards have the same
 // height, so parallel branches (e.g. Wurmple) stay in matching rows.
@@ -37,9 +38,7 @@ export function Evolution({ chain, currentId, version }: { chain: ChainLink; cur
                       key={s.id}
                       {...t}
                       href={routeHref({ ...version, slug: s.slug })}
-                      className={`tile tile-hover flex h-[134px] min-w-0 flex-col items-center p-1.5 text-center no-underline ${
-                        s.id === currentId ? "tile-pressed" : ""
-                      }`}
+                      className={`${hoverTile(s.id === currentId)} flex h-[134px] min-w-0 flex-col items-center p-1.5 text-center no-underline`}
                     >
                       <img src={spriteFor(s.id, version.gen)} alt="" loading="lazy" className="pixel size-14 flex-none" />
                       <span className="max-w-full truncate text-[13px] font-semibold">{speciesName(s.slug, lang)}</span>

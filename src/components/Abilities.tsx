@@ -5,7 +5,9 @@ import type { Ability } from "../lib/pokeapi-types";
 import { flavorTextForVg, genNumber, localName, shortEffect } from "../lib/pokemon";
 import type { AbilityRef } from "../lib/pokemon";
 import type { Version } from "../lib/types";
+import { CardSection } from "./Card";
 import { HAS_TOOLTIP, Tooltip } from "./Tooltip";
+import { PixelTitle } from "./ui";
 
 const loadAbilities = (refs: AbilityRef[]) => Promise.all(refs.map((r) => getJSON<Ability>(`/ability/${r.slug}/`)));
 
@@ -16,8 +18,8 @@ export function Abilities({ abilities, version }: { abilities: AbilityRef[]; ver
   const state = useAsync(() => loadAbilities(abilities), [abilities]);
 
   return (
-    <div className="mt-4 border-t border-line pt-3">
-      <h2 className="pixel-title mb-2">{t.abilities}</h2>
+    <CardSection className="mt-4">
+      <PixelTitle className="mb-2">{t.abilities}</PixelTitle>
       {state.status === "error" ? (
         <p className="text-[13px] text-accent">{t.abilitiesFailed}</p>
       ) : (
@@ -56,6 +58,6 @@ export function Abilities({ abilities, version }: { abilities: AbilityRef[]; ver
           })}
         </ul>
       )}
-    </div>
+    </CardSection>
   );
 }

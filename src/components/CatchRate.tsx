@@ -1,6 +1,8 @@
 import { useT } from "../lib/i18n";
 import { catchChance, catchLevel } from "../lib/pokemon";
+import { CardSection } from "./Card";
 import { HAS_TOOLTIP, Tooltip } from "./Tooltip";
+import { PixelTitle } from "./ui";
 
 function Ball({ filled }: { filled: boolean }) {
   return (
@@ -24,8 +26,8 @@ export function CatchRate({ rate }: { rate: number }) {
   const [odds, oddsDetail] = t.catchOdds(percent(catchChance(rate, "full")), percent(catchChance(rate, "one")));
 
   return (
-    <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-line pt-3 text-[13px]">
-      <h2 className="pixel-title mr-1">{t.catchRate}</h2>
+    <CardSection className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]">
+      <PixelTitle className="mr-1">{t.catchRate}</PixelTitle>
       <Tooltip
         content={
           <>
@@ -48,6 +50,6 @@ export function CatchRate({ rate }: { rate: number }) {
           </button>
         )}
       </Tooltip>
-    </div>
+    </CardSection>
   );
 }

@@ -8,6 +8,7 @@ import type { LearnedMove, MachineNumber, MoveInfo } from "../lib/pokemon";
 import { CategoryBadge, TypeBadge } from "./Badges";
 import { Card } from "./Card";
 import { HAS_TOOLTIP, Tooltip } from "./Tooltip";
+import { TileButton } from "./ui";
 
 const TH = "border-b border-line px-2 py-2 text-left text-[11px] font-semibold uppercase tracking-wider text-muted";
 const TD = "px-2 py-[7px]";
@@ -86,16 +87,10 @@ export function Moves({ pokemon, vg, gameLabel, level, note = null, onOpenMove }
     <Card title={t.moves(gameLabel)}>
       <div className="mb-4 flex flex-wrap gap-2">
         {MOVE_TABS.filter((method) => groups[method].length).map((method) => (
-          <button
-            key={method}
-            onClick={() => setTab(method)}
-            className={`tile tile-hover cursor-pointer px-3 py-1 text-[13px] ${
-              method === current ? "tile-pressed text-text" : "text-muted hover:text-text"
-            }`}
-          >
+          <TileButton key={method} onClick={() => setTab(method)} pressed={method === current} className="px-3 py-1 text-[13px]">
             {t.moveTabs[method]}
             <span className="ml-1 text-[11px] opacity-60">{groups[method].length}</span>
-          </button>
+          </TileButton>
         ))}
       </div>
 

@@ -7,11 +7,14 @@ import { routeHref } from "../lib/route";
 import type { Route } from "../lib/route";
 import { SearchBox } from "./SearchBox";
 import type { SearchBoxProps } from "./SearchBox";
+import { PixelTitle, TileButton } from "./ui";
 
 function Select({ label, value, onChange, children }: { label: string; value: string; onChange: (v: string) => void; children: ReactNode }) {
   return (
     <label className="tile tile-hover tile-focus flex items-center">
-      <span className="pixel-title pl-2.5 pr-1 text-[8px]">{label}</span>
+      <PixelTitle as="span" className="pl-2.5 pr-1 text-[8px]">
+        {label}
+      </PixelTitle>
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -68,15 +71,9 @@ export function Header({
 
       <div className="ml-auto flex gap-2 text-xs font-semibold" role="group" aria-label={t.language}>
         {LANGS.map((l) => (
-          <button
-            key={l}
-            onClick={() => onLang(l)}
-            aria-pressed={l === lang}
-            lang={l}
-            className={`tile tile-hover cursor-pointer px-2.5 py-1.5 uppercase ${l === lang ? "tile-pressed text-text" : "text-muted hover:text-text"}`}
-          >
+          <TileButton key={l} onClick={() => onLang(l)} pressed={l === lang} lang={l} className="px-2.5 py-1.5 uppercase">
             {l}
-          </button>
+          </TileButton>
         ))}
       </div>
 
