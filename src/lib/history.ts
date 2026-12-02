@@ -1,4 +1,4 @@
-import { toEntry, useGameList } from "./game-list";
+import { useGameList } from "./game-list";
 import type { SpeciesEntry } from "./types";
 
 const MAX_ENTRIES = 10;
@@ -17,7 +17,7 @@ export function useHistory(vg: string): History {
     list,
     add: (entry) => {
       if (list[0]?.slug === entry.slug) return;
-      update([toEntry(entry), ...list.filter((e) => e.slug !== entry.slug)].slice(0, MAX_ENTRIES));
+      update([entry, ...list.filter((e) => e.slug !== entry.slug)].slice(0, MAX_ENTRIES));
     },
     remove: (slug) => update(list.filter((e) => e.slug !== slug)),
     clear: () => update([]),

@@ -1,15 +1,18 @@
 import { useState } from "react";
+import { speciesBySlug } from "./names";
 import type { SpeciesEntry } from "./types";
 
 // Lists of Pokémon kept per game (version group), so HeartGold's don't mix with Platinum's.
 const storageKey = (name: string, vg: string) => `poke-buddy:${name}:${vg}`;
 
+/** Only `slug` is read back (older saves also hold an English `name`); names come from the bundled data. */
+export const fromStored = (saved: unknown): SpeciesEntry[] =>
+  Array.isArray(saved) ? saved.flatMap((e) => speciesBySlug(e?.slug) ?? []) : [];
+
 function load(name: string, vg: string, fallback: () => SpeciesEntry[]): SpeciesEntry[] {
   try {
     const raw = localStorage.getItem(storageKey(name, vg));
-    if (raw === null) return fallback();
-    const saved = JSON.parse(raw);
-    return Array.isArray(saved) ? saved : [];
+    return raw === null ? fallback() : fromStored(JSON.parse(raw));
   } catch {
     return []; // storage blocked or corrupt — start empty
   }
@@ -17,14 +20,11 @@ function load(name: string, vg: string, fallback: () => SpeciesEntry[]): Species
 
 function save(name: string, vg: string, list: SpeciesEntry[]) {
   try {
-    localStorage.setItem(storageKey(name, vg), JSON.stringify(list));
+    localStorage.setItem(storageKey(name, vg), JSON.stringify(list.map(({ id, slug }) => ({ id, slug }))));
   } catch {
     // storage blocked or full; persisting is best-effort
   }
 }
-
-/** Strip an entry down to what's stored (callers may pass richer objects). */
-export const toEntry = ({ id, slug, name }: SpeciesEntry): SpeciesEntry => ({ id, slug, name });
 
 /**
  * A list of species for the given game, persisted in localStorage under `name`.

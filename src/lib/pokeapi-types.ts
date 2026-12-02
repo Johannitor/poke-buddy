@@ -92,6 +92,7 @@ export interface EvolutionDetail {
   time_of_day: string;
   relative_physical_stats: number | null;
   needs_overworld_rain: boolean;
+  turn_upside_down?: boolean;
 }
 
 export interface ChainLink {

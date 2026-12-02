@@ -2,9 +2,11 @@ import { useState } from "react";
 import { getJSON } from "../lib/api";
 import { GENS } from "../lib/constants";
 import { useAsync, useDocumentTitle } from "../lib/hooks";
+import { useLang, useT } from "../lib/i18n";
+import type { Lang } from "../lib/lang";
 import type { EvolutionChain, Pokemon, PokemonForm, PokemonSpecies } from "../lib/pokeapi-types";
 import {
-  LATEST_RANK, abilitiesForGen, dexNo, english, englishName, introducedBy, spriteFor, statsForGen, typesForGen,
+  LATEST_RANK, abilitiesForGen, dexNo, localName, localized, introducedBy, spriteFor, statsForGen, typesForGen,
   varietiesInGame, varietyLabel, varietyTitle,
 } from "../lib/pokemon";
 import type { Variety } from "../lib/pokemon";
@@ -49,13 +51,13 @@ async function loadPokemon(id: number) {
 type Loaded = Awaited<ReturnType<typeof loadPokemon>>;
 
 /** The varieties available in the game, the default one, and the one to show. */
-function pickVariety({ species, varieties }: Loaded, form: string | null, vg: string) {
-  const speciesName = englishName(species.names, species.name);
+function pickVariety({ species, varieties }: Loaded, form: string | null, vg: string, lang: Lang) {
+  const speciesName = localName(species.names, species.name, lang);
   const available = varietiesInGame(varieties, vg);
   const base = available.find((v) => v.isDefault) ?? available[0];
   // A form that doesn't exist in this game (e.g. a Mega before X/Y) falls back to the default.
   const current = available.find((v) => v.pokemon.name === form) ?? base;
-  return { speciesName, available, base, current, name: varietyTitle(current, speciesName) };
+  return { speciesName, available, base, current, name: varietyTitle(current, speciesName, lang) };
 }
 
 export function PokemonView({
@@ -76,13 +78,15 @@ export function PokemonView({
   const state = useAsync(() => loadPokemon(entry.id), [entry.id]);
   const [level, setLevel] = useState(50);
   const [openMove, setOpenMove] = useState<string | null>(null);
-  useDocumentTitle(state.status === "done" ? pickVariety(state.data, form, version.vg).name : entry.name);
+  const lang = useLang();
+  const t = useT();
+  useDocumentTitle(state.status === "done" ? pickVariety(state.data, form, version.vg, lang).name : entry.names[lang]);
 
-  if (state.status === "loading") return <Message>Loading {entry.name}…</Message>;
-  if (state.status === "error") return <Message error>Failed to load {entry.name} ({state.error.message}).</Message>;
+  if (state.status === "loading") return <Message>{t.loadingPokemon(entry.names[lang])}</Message>;
+  if (state.status === "error") return <Message error>{t.failedPokemon(entry.names[lang], state.error.message)}</Message>;
 
   const { species, chain } = state.data;
-  const { speciesName, available, base, current, name } = pickVariety(state.data, form, version.vg);
+  const { speciesName, available, base, current, name } = pickVariety(state.data, form, version.vg, lang);
   const { pokemon } = current;
 
   // Some forms have no learnset of their own for a game (e.g. Deoxys in Emerald is
@@ -97,7 +101,7 @@ export function PokemonView({
     (version.gen === 5 && versionSprites?.animated?.front_default) ||
     versionSprites?.front_default ||
     (current.isDefault ? spriteFor(species.id, version.gen) : pokemon.sprites.front_default);
-  const genus = english(species.genera)?.genus ?? "";
+  const genus = localized(species.genera, lang)?.genus ?? "";
   const types = typesForGen(pokemon, version.gen);
   const battleOnly = current.form?.is_battle_only;
 
@@ -118,8 +122,8 @@ export function PokemonView({
                   <button
                     onClick={onToggleFavorite}
                     aria-pressed={favorite}
-                    aria-label={favorite ? "Unfavorite" : "Favorite"}
-                    title={favorite ? "Unfavorite" : "Favorite"}
+                    aria-label={favorite ? t.unfavorite : t.favorite}
+                    title={favorite ? t.unfavorite : t.favorite}
                     className={`cursor-pointer text-xl leading-none ${favorite ? "text-[#f5c542]" : "text-muted hover:text-text"}`}
                   >
                     {favorite ? "★" : "☆"}
@@ -127,18 +131,18 @@ export function PokemonView({
                 </h1>
                 <div className="mb-2 text-[13px] text-muted">
                   {genus}
-                  {battleOnly && <> · {current.form?.is_mega ? "Mega Evolution, " : ""}battle only</>}
+                  {battleOnly && <> · {current.form?.is_mega ? `${t.megaEvolution}, ` : ""}{t.battleOnly}</>}
                 </div>
                 <div className="flex flex-wrap gap-1.5">
-                  {types.map((t) => (
-                    <TypeBadge key={t} type={t} />
+                  {types.map((type) => (
+                    <TypeBadge key={type} type={type} />
                   ))}
                 </div>
               </div>
             </div>
 
             {available.length > 1 && (
-              <div className="mt-4 flex flex-wrap gap-1.5 border-t border-line pt-3" role="group" aria-label="Form">
+              <div className="mt-4 flex flex-wrap gap-1.5 border-t border-line pt-3" role="group" aria-label={t.form}>
                 {available.map((v) => (
                   <button
                     key={v.pokemon.name}
@@ -148,7 +152,7 @@ export function PokemonView({
                       v === current ? "border-accent text-text" : "border-line text-muted hover:text-text"
                     }`}
                   >
-                    {varietyLabel(v, speciesName)}
+                    {varietyLabel(v, speciesName, lang)}
                   </button>
                 ))}
               </div>
@@ -165,9 +169,9 @@ export function PokemonView({
         <Moves
           pokemon={movesFrom.pokemon}
           vg={version.vg}
-          gameLabel={game.label}
+          gameLabel={game.label[lang]}
           level={level}
-          note={movesFrom === current ? null : `Same moves as ${varietyTitle(movesFrom, speciesName)}.`}
+          note={movesFrom === current ? null : t.sameMovesAs(varietyTitle(movesFrom, speciesName, lang))}
           onOpenMove={setOpenMove}
         />
       </div>

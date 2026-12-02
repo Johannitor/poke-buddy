@@ -2,6 +2,7 @@ import { getJSON } from "../lib/api";
 import { attackTypes } from "../lib/constants";
 import type { Gen } from "../lib/constants";
 import { useAsync } from "../lib/hooks";
+import { useT } from "../lib/i18n";
 import type { PokemonType } from "../lib/pokeapi-types";
 import { damageTaken } from "../lib/pokemon";
 import { TypeBadge } from "./Badges";
@@ -16,11 +17,12 @@ const COLUMNS = [
 ];
 
 export function TypeMatchups({ types, gen }: { types: string[]; gen: Gen }) {
+  const t = useT();
   const state = useAsync(() => Promise.all(types.map((t) => getJSON<PokemonType>(`/type/${t}/`))), [types.join(), gen]);
 
   let body;
-  if (state.status === "loading") body = <p className="text-muted">Loading…</p>;
-  else if (state.status === "error") body = <p className="text-muted">Couldn't load type data.</p>;
+  if (state.status === "loading") body = <p className="text-muted">{t.loading}</p>;
+  else if (state.status === "error") body = <p className="text-muted">{t.typesFailed}</p>;
   else {
     const mult = damageTaken(state.data, gen);
     const all = attackTypes(gen);
@@ -55,14 +57,14 @@ export function TypeMatchups({ types, gen }: { types: string[]; gen: Gen }) {
         </table>
         {immune.length > 0 && (
           <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-line pt-3">
-            <span className="mr-1 text-xs font-semibold uppercase tracking-wider text-muted">No effect from</span>
-            {immune.map((t) => (
-              <TypeBadge key={t} type={t} />
+            <span className="mr-1 text-xs font-semibold uppercase tracking-wider text-muted">{t.noEffectFrom}</span>
+            {immune.map((type) => (
+              <TypeBadge key={type} type={type} />
             ))}
           </div>
         )}
       </>
     );
   }
-  return <Card title="Type matchups">{body}</Card>;
+  return <Card title={t.typeMatchups}>{body}</Card>;
 }

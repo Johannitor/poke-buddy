@@ -1,6 +1,8 @@
+import { useLang, useT } from "../lib/i18n";
+import { speciesName } from "../lib/names";
 import { routeHref } from "../lib/route";
 import type { ChainLink } from "../lib/pokeapi-types";
-import { evolutionStages, pretty, spriteFor } from "../lib/pokemon";
+import { evolutionStages, spriteFor } from "../lib/pokemon";
 import type { Version } from "../lib/types";
 import { Card } from "./Card";
 import { Tooltip } from "./Tooltip";
@@ -9,12 +11,14 @@ import type { TriggerProps } from "./Tooltip";
 // Stages share the width and line up from the top; all cards have the same
 // height, so parallel branches (e.g. Wurmple) stay in matching rows.
 export function Evolution({ chain, currentId, version }: { chain: ChainLink; currentId: number; version: Version }) {
-  const stages = evolutionStages(chain, version);
+  const lang = useLang();
+  const t = useT();
+  const stages = evolutionStages(chain, version, lang);
 
   return (
-    <Card title="Evolution">
+    <Card title={t.evolution}>
       {stages.length < 2 ? (
-        <p className="text-muted">Does not evolve.</p>
+        <p className="text-muted">{t.doesNotEvolve}</p>
       ) : (
         <div className="flex items-start gap-1.5">
           {stages.map((stage, i) => (
@@ -38,7 +42,7 @@ export function Evolution({ chain, currentId, version }: { chain: ChainLink; cur
                       }`}
                     >
                       <img src={spriteFor(s.id, version.gen)} alt="" loading="lazy" className="pixel size-14 flex-none" />
-                      <span className="max-w-full truncate text-[13px] font-semibold">{pretty(s.slug)}</span>
+                      <span className="max-w-full truncate text-[13px] font-semibold">{speciesName(s.slug, lang)}</span>
                       {s.how && <span className="line-clamp-4 text-[11px] leading-[1.3] text-muted">{s.how}</span>}
                     </a>
                   );

@@ -1,3 +1,4 @@
+import { useT } from "../lib/i18n";
 import { catchChance, catchLevel } from "../lib/pokemon";
 import { HAS_TOOLTIP, Tooltip } from "./Tooltip";
 
@@ -17,25 +18,27 @@ const percent = (p: number) => (p < 0.01 ? "<1%" : `${Math.round(p * 100)}%`);
 
 /** Capture rate as a 0–5 ease scale, with the rough odds of a plain Poké Ball. */
 export function CatchRate({ rate }: { rate: number }) {
-  const { level, label } = catchLevel(rate);
-  const full = percent(catchChance(rate, "full"));
-  const one = percent(catchChance(rate, "one"));
+  const t = useT();
+  const level = catchLevel(rate);
+  const label = t.catchLevels[level];
+  const [odds, oddsDetail] = t.catchOdds(percent(catchChance(rate, "full")), percent(catchChance(rate, "one")));
 
   return (
     <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-line pt-3 text-[13px]">
-      <h2 className="mr-1 text-xs font-semibold uppercase tracking-widest text-muted">Catch rate</h2>
+      <h2 className="mr-1 text-xs font-semibold uppercase tracking-widest text-muted">{t.catchRate}</h2>
       <Tooltip
         content={
           <>
-            Plain Poké Ball, no status condition:
-            <br />~{full} at full HP, ~{one} at 1 HP
-            <span className="mt-1 block text-muted">Approximate; Gen 5's formula differs slightly.</span>
+            {odds}
+            <br />
+            {oddsDetail}
+            <span className="mt-1 block text-muted">{t.catchApprox}</span>
           </>
         }
       >
-        {(t) => (
-          <button type="button" {...t} className="flex cursor-help items-center gap-2">
-            <span className="flex gap-0.5" role="img" aria-label={`${level} of 5 Poké Balls`}>
+        {(trigger) => (
+          <button type="button" {...trigger} className="flex cursor-help items-center gap-2">
+            <span className="flex gap-0.5" role="img" aria-label={t.catchBalls(level)}>
               {Array.from({ length: 5 }, (_, i) => (
                 <Ball key={i} filled={i < level} />
               ))}

@@ -1,9 +1,12 @@
+import { useT } from "../lib/i18n";
+
 /** Level shared by the move prediction and the stat calculator. */
 export function LevelControl({ level, onLevel }: { level: number; onLevel: (lv: number) => void }) {
+  const t = useT();
   return (
     <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-line bg-panel px-4 py-3 text-[13px]">
       <label className="flex flex-1 items-center gap-3 text-xs font-semibold uppercase tracking-widest text-muted">
-        Level
+        {t.level}
         <input
           type="range"
           min={1}
@@ -16,7 +19,7 @@ export function LevelControl({ level, onLevel }: { level: number; onLevel: (lv: 
       </label>
       <span className="text-muted">
         <span className="mr-1.5 inline-block size-2.5 rounded-sm bg-accent align-middle" />
-        moves it knows when met at this level (wild / gift)
+        {t.levelHint}
       </span>
     </div>
   );

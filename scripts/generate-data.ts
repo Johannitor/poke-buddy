@@ -1,17 +1,21 @@
-// Regenerates the static move data the app bundles, so the moves table needs
-// no per-move requests:
-//   src/data/moves.json     the table's columns for every move up to the newest supported gen
+// Regenerates the static data the app bundles, so search, the moves table and
+// names in every language need no requests:
+//   src/data/species.json   every species up to the newest supported gen, with its names
+//   src/data/moves.json     the table's columns and names of every move up to that gen
 //   src/data/machines.json  which TM/HM teaches each move in every supported game
+//   src/data/names.json     names of types, move targets, and the items and places evolutions use
 // Reads the CSV files PokéAPI itself is built from, pinned to one upstream
-// commit so regenerating is reproducible. Re-run after adding a game to GENS
-// (or after bumping POKEAPI_COMMIT) with `npm run generate:move-data`.
+// commit so regenerating is reproducible. Re-run after adding a game to GENS,
+// a language to LANGS (or after bumping POKEAPI_COMMIT) with `npm run generate:data`.
 import { writeFile } from "node:fs/promises";
-import { GEN_LIST, VG_RANK } from "../src/lib/constants.ts";
+import { GENS, GEN_LIST, VG_RANK } from "../src/lib/constants.ts";
+import type { Gen } from "../src/lib/constants.ts";
+import { LANGS } from "../src/lib/lang.ts";
+import type { Localized } from "../src/lib/lang.ts";
 import type { MoveData } from "../src/lib/pokemon.ts";
 
 // https://github.com/PokeAPI/pokeapi/tree/<commit>/data/v2/csv
 const POKEAPI_COMMIT = "2bf639e5572812a67d2b94903fdcb9d095f5aeb2";
-const ENGLISH = "9"; // languages.csv id of "en"
 const FIRST_HM = 101; // machines.csv numbers HMs from 101 (= HM01)
 
 type Row = Record<string, string>;
@@ -54,9 +58,15 @@ async function loadCsv(name: string): Promise<Row[]> {
   return parseCsv(await res.text());
 }
 
-const [moveRows, changelog, machineRows, moveNames, versionGroups, types, damageClasses, targets] = await Promise.all(
-  ["moves", "move_changelog", "machines", "move_names", "version_groups", "types", "move_damage_classes", "move_targets"]
-    .map(loadCsv),
+const [
+  moveRows, changelog, machineRows, moveNames, versionGroups, types, damageClasses, targets, languages,
+  speciesRows, speciesNames, typeNames, targetProse, items, itemNames, locations, locationNames, evolutions,
+] = await Promise.all(
+  [
+    "moves", "move_changelog", "machines", "move_names", "version_groups", "types", "move_damage_classes", "move_targets", "languages",
+    "pokemon_species", "pokemon_species_names", "type_names", "move_target_prose", "items", "item_names", "locations", "location_names",
+    "pokemon_evolution",
+  ].map(loadCsv),
 );
 
 /** id → identifier lookup for one of the small reference tables. */
@@ -66,7 +76,25 @@ const damageClassName = identifiers(damageClasses);
 const targetName = identifiers(targets);
 const vgName = identifiers(versionGroups);
 const moveSlug = identifiers(moveRows);
-const englishName = new Map(moveNames.filter((r) => r.local_language_id === ENGLISH).map((r) => [r.move_id, r.name]));
+
+// ---------- names ----------
+
+const languageId = new Map(languages.map((r) => [r.identifier, r.id]));
+
+/** id → name in every language of LANGS; a missing translation falls back to English. */
+function localizedNames(rows: Row[], idColumn: string, langColumn = "local_language_id"): Map<string, Localized> {
+  const byLang = new Map(LANGS.map((lang) => [languageId.get(lang)!, lang]));
+  const names = new Map<string, Partial<Localized>>();
+  for (const r of rows) {
+    const lang = byLang.get(r[langColumn]);
+    if (lang && r.name) names.set(r[idColumn], { ...names.get(r[idColumn]), [lang]: r.name });
+  }
+  return new Map(
+    [...names].filter(([, n]) => n.en).map(([id, n]) => [id, Object.fromEntries(LANGS.map((l) => [l, n[l] ?? n.en])) as Localized]),
+  );
+}
+
+const moveName = localizedNames(moveNames, "move_id");
 
 /** Empty CSV cells are nulls. */
 const num = (cell: string) => (cell === "" ? null : Number(cell));
@@ -116,7 +144,7 @@ function toMoveData(m: Row): MoveData {
     return entry;
   });
   return {
-    name: englishName.get(m.id) ?? m.identifier,
+    names: moveName.get(m.id) ?? (Object.fromEntries(LANGS.map((l) => [l, m.identifier])) as Localized),
     type: typeName.get(m.type_id) ?? "unknown",
     category: damageClassName.get(m.damage_class_id) ?? "status",
     power: num(m.power),
@@ -136,10 +164,52 @@ const moves = moveRows
 if (moves.length < 600) throw new Error(`Only ${moves.length} moves found`);
 console.log(`${moves.length} moves`);
 
+// ---------- species.json: { [speciesSlug]: { id, ...names } } ----------
+
+const maxId = GENS[maxGen as Gen].maxId;
+const speciesName = localizedNames(speciesNames, "pokemon_species_id");
+const species = speciesRows
+  .filter((r) => Number(r.id) <= maxId)
+  .sort((a, b) => Number(a.id) - Number(b.id))
+  .map((r) => [r.identifier, { id: Number(r.id), ...speciesName.get(r.id)! }] as const);
+if (species.length !== maxId) throw new Error(`Found ${species.length} species, expected ${maxId}`);
+console.log(`${species.length} species`);
+
+// ---------- names.json: { types, targets, items, locations }, each { [slug]: names } ----------
+
+/** slug → names for the given ids, in id order. */
+function namesBySlug(rows: Row[], names: Map<string, Localized>, ids?: Set<string>) {
+  return Object.fromEntries(
+    rows
+      .filter((r) => names.has(r.id) && (!ids || ids.has(r.id)))
+      .sort((a, b) => Number(a.id) - Number(b.id))
+      .map((r) => [r.identifier, names.get(r.id)!]),
+  );
+}
+
+// Only the items and places that evolutions of supported species mention.
+const supportedEvolutions = evolutions.filter((e) => Number(e.evolved_species_id) <= maxId);
+const usedIds = (...columns: string[]) => new Set(supportedEvolutions.flatMap((e) => columns.map((c) => e[c]).filter(Boolean)));
+
+const names = {
+  types: namesBySlug(types, localizedNames(typeNames, "type_id")),
+  targets: namesBySlug(targets, localizedNames(targetProse, "move_target_id")),
+  items: namesBySlug(items, localizedNames(itemNames, "item_id"), usedIds("trigger_item_id", "held_item_id")),
+  locations: namesBySlug(locations, localizedNames(locationNames, "location_id"), usedIds("location_id")),
+};
+for (const [kind, map] of Object.entries(names)) console.log(`${Object.keys(map).length} ${kind}`);
+
 // ---------- write ----------
 
 const write = (file: string, text: string) => writeFile(new URL(`../src/data/${file}`, import.meta.url), text);
 await write("machines.json", JSON.stringify(machines, null, 2) + "\n");
 // One move per line keeps the file compact and its diffs readable.
 await write("moves.json", `{\n${moves.map(([slug, m]) => `  ${JSON.stringify(slug)}: ${JSON.stringify(m)}`).join(",\n")}\n}\n`);
-console.log(`Wrote src/data/machines.json and src/data/moves.json from PokeAPI/pokeapi@${POKEAPI_COMMIT.slice(0, 10)}`);
+await write("species.json", `{\n${species.map(([slug, s]) => `  ${JSON.stringify(slug)}: ${JSON.stringify(s)}`).join(",\n")}\n}\n`);
+await write(
+  "names.json",
+  `{\n${Object.entries(names)
+    .map(([kind, map]) => `  ${JSON.stringify(kind)}: {\n${Object.entries(map).map(([slug, n]) => `    ${JSON.stringify(slug)}: ${JSON.stringify(n)}`).join(",\n")}\n  }`)
+    .join(",\n")}\n}\n`,
+);
+console.log(`Wrote src/data/{machines,moves,species,names}.json from PokeAPI/pokeapi@${POKEAPI_COMMIT.slice(0, 10)}`);
