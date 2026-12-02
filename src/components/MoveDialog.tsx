@@ -49,16 +49,16 @@ function MoveDetails({ slug, vg }: { slug: string; vg: string }) {
         <TypeBadge type={d.type} />
         <CategoryBadge category={d.category} />
       </div>
-      <dl className="my-4 grid grid-cols-3 gap-2">
+      <dl className="my-4 grid grid-cols-3 gap-x-2 gap-y-3">
         {facts.map(([k, v]) => (
-          <div key={k} className="rounded-lg bg-panel-2 px-2.5 py-2">
+          <div key={k} className="tile px-2.5 py-2">
             <dt className="text-[11px] uppercase tracking-wide text-muted">{k}</dt>
             <dd className="mt-0.5 font-semibold">{v}</dd>
           </div>
         ))}
       </dl>
       {d.powerNote && (
-        <p className="mb-3 rounded-r-md border-l-[3px] border-gold bg-panel-2 px-2.5 py-2 text-[13px]">
+        <p className="mb-3 rounded-r-[3px] border-l-[3px] border-gold bg-panel-2 px-2.5 py-2 text-[13px]">
           <span className="text-muted">{t.damage}</span> {d.powerNote[lang]}
         </p>
       )}
@@ -84,7 +84,7 @@ export function MoveDialog({ slug, vg, onClose }: { slug: string | null; vg: str
       onClose={onClose}
       // Clicks on the backdrop land on the <dialog> itself.
       onClick={(e) => e.target === ref.current && ref.current.close()}
-      className="m-auto w-[min(440px,calc(100vw-32px))] rounded-xl border border-line bg-panel p-0 text-text shadow-[0_20px_60px_rgba(0,0,0,0.6)] outline-none"
+      className="m-auto w-[min(440px,calc(100vw-32px))] chatbox p-0 text-text outline-none"
     >
       <div className="relative px-5 pb-5 pt-[18px]">
         <button

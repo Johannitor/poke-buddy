@@ -17,7 +17,7 @@ export function Abilities({ abilities, version }: { abilities: AbilityRef[]; ver
 
   return (
     <div className="mt-4 border-t border-line pt-3">
-      <h2 className="mb-2 text-xs font-semibold uppercase tracking-widest text-muted">{t.abilities}</h2>
+      <h2 className="pixel-title mb-2">{t.abilities}</h2>
       {state.status === "error" ? (
         <p className="text-[13px] text-accent">{t.abilitiesFailed}</p>
       ) : (
@@ -33,7 +33,7 @@ export function Abilities({ abilities, version }: { abilities: AbilityRef[]; ver
                 <div className="flex items-center gap-2 font-semibold">
                   {localName(a?.names, ref.slug, lang)}
                   {ref.hidden && (
-                    <span className="rounded-full border border-line px-1.5 text-[10px] font-semibold uppercase tracking-wide text-muted">
+                    <span className="rounded-[3px] border border-line px-1.5 text-[10px] font-semibold uppercase tracking-wide text-muted">
                       {t.hidden}
                     </span>
                   )}

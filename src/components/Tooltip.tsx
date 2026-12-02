@@ -137,7 +137,7 @@ export function Tooltip({
         {...({ popover: "hint" } as object)}
         onPointerEnter={() => clearTimeout(hideTimer.current)}
         onPointerLeave={() => hideSoon()}
-        className="fixed m-0 max-w-64 rounded-md border border-line bg-panel-2 px-2.5 py-1.5 text-left text-xs font-normal normal-case leading-snug tracking-normal text-text shadow-[0_6px_20px_rgba(0,0,0,0.5)] [inset:auto]"
+        className="fixed m-0 max-w-64 chatbox-sm px-2.5 py-1.5 text-left text-xs font-normal normal-case leading-snug tracking-normal text-text [inset:auto]"
       >
         {content}
       </span>

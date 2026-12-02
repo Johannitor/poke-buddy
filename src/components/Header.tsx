@@ -10,8 +10,8 @@ import type { SearchBoxProps } from "./SearchBox";
 
 function Select({ label, value, onChange, children }: { label: string; value: string; onChange: (v: string) => void; children: ReactNode }) {
   return (
-    <label className="flex items-center overflow-hidden rounded-lg border border-line bg-panel-2">
-      <span className="pl-2.5 pr-2 text-xs uppercase tracking-wide text-muted">{label}</span>
+    <label className="tile tile-hover tile-focus flex items-center">
+      <span className="pixel-title pl-2.5 pr-1 text-[8px]">{label}</span>
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -30,15 +30,15 @@ export function Header({
   onLang,
 }: {
   route: Route;
-  search: SearchBoxProps | null; // null while the page shows its own search box
+  search: SearchBoxProps;
   navigate: (r: Route) => void;
   onLang: (lang: Lang) => void;
 }) {
   const lang = useLang();
   const t = useT();
   return (
-    <header className="sticky top-0 z-10 flex flex-wrap items-center gap-4 border-b border-line bg-bg/90 px-5 py-3 backdrop-blur">
-      <a href={routeHref({ ...route, slug: null, form: null })} className="text-[17px] font-bold no-underline">
+    <header className="sticky top-0 z-10 flex flex-wrap items-center gap-4 border-b border-line bg-black px-5 py-3">
+      <a href={routeHref({ ...route, slug: null, form: null })} className="font-[family-name:var(--font-pixel)] text-[13px] no-underline">
         Poké<span className="text-accent">Buddy</span>
       </a>
 
@@ -66,21 +66,21 @@ export function Header({
         </Select>
       </div>
 
-      <div className="ml-auto flex overflow-hidden rounded-lg border border-line bg-panel-2 text-xs font-semibold" role="group" aria-label={t.language}>
+      <div className="ml-auto flex gap-2 text-xs font-semibold" role="group" aria-label={t.language}>
         {LANGS.map((l) => (
           <button
             key={l}
             onClick={() => onLang(l)}
             aria-pressed={l === lang}
             lang={l}
-            className={`cursor-pointer px-2.5 py-2 uppercase ${l === lang ? "bg-accent/20 text-text" : "text-muted hover:text-text"}`}
+            className={`tile tile-hover cursor-pointer px-2.5 py-1.5 uppercase ${l === lang ? "tile-pressed text-text" : "text-muted hover:text-text"}`}
           >
             {l}
           </button>
         ))}
       </div>
 
-      {search && <SearchBox {...search} />}
+      <SearchBox {...search} />
     </header>
   );
 }

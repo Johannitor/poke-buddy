@@ -54,7 +54,6 @@ export function SearchBox({
   onRemoveRecent,
   onClearRecent,
   onSelect,
-  large = false,
 }: {
   species: SpeciesEntry[];
   gen: Gen;
@@ -62,7 +61,6 @@ export function SearchBox({
   onRemoveRecent: (slug: string) => void;
   onClearRecent: () => void;
   onSelect: (s: SpeciesEntry) => void;
-  large?: boolean; // full width and taller, for the landing page
 }) {
   const lang = useLang();
   const t = useT();
@@ -109,11 +107,11 @@ export function SearchBox({
   };
 
   return (
-    <div className={`relative ${large ? "w-full text-base" : "min-w-48 max-w-md flex-1"}`}>
+    <div className="relative min-w-48 max-w-md flex-1">
       <svg
         viewBox="0 0 16 16"
         aria-hidden="true"
-        className={`pointer-events-none absolute top-1/2 -translate-y-1/2 ${large ? "left-4 size-5" : "left-3 size-4"} fill-none stroke-muted stroke-[1.6]`}
+        className="pointer-events-none absolute left-3 top-1/2 z-10 size-4 -translate-y-1/2 fill-none stroke-muted stroke-[1.6]"
       >
         <circle cx="7" cy="7" r="4.75" />
         <path d="m10.5 10.5 3.75 3.75" strokeLinecap="round" />
@@ -136,23 +134,23 @@ export function SearchBox({
           setOpen(true);
         }}
         onBlur={() => setOpen(false)}
-        className={`peer w-full border border-line bg-panel-2 outline-none ${large ? "rounded-xl py-3.5 pl-12 pr-4" : "rounded-lg py-2 pl-9 pr-3"} placeholder:text-muted focus:border-[#4a5263]`}
+        className="tile tile-hover tile-focus peer w-full py-1.5 pl-9 pr-3 outline-none placeholder:text-muted"
       />
-      <kbd className={`pointer-events-none absolute max-sm:hidden ${large ? "right-3" : "right-2"} top-1/2 -translate-y-1/2 rounded-[5px] border border-b-2 border-line bg-panel px-1.5 font-sans text-[11px] text-muted peer-focus:hidden peer-[:not(:placeholder-shown)]:hidden`}>
+      <kbd className={`pointer-events-none absolute max-sm:hidden right-2 top-1/2 -translate-y-1/2 rounded-[3px] border border-b-2 border-line bg-panel px-1.5 font-sans text-[11px] text-muted peer-focus:hidden peer-[:not(:placeholder-shown)]:hidden`}>
         {SEARCH_SHORTCUT}
       </kbd>
 
       {open && matches.length > 0 && (
-        <ul className="absolute inset-x-0 top-full z-20 mt-1 max-h-[380px] overflow-y-auto rounded-lg border border-line bg-panel-2 p-1 shadow-[0_10px_30px_rgba(0,0,0,0.5)]">
+        <ul className="absolute inset-x-0 top-full z-20 mt-1 max-h-[380px] overflow-y-auto chatbox-sm p-1">
           {showRecent && (
-            <li className="flex items-center px-2 pb-1 pt-0.5 text-xs font-semibold uppercase tracking-widest text-muted">
+            <li className="pixel-title flex items-center px-2 pb-1 pt-1 text-[9px]">
               {t.recent}
               <button
                 onMouseDown={(e) => {
                   e.preventDefault();
                   onClearRecent();
                 }}
-                className="ml-auto cursor-pointer rounded px-1.5 font-normal normal-case tracking-normal hover:text-text"
+                className="ml-auto cursor-pointer rounded-[3px] px-1.5 font-sans text-xs normal-case tracking-normal text-muted hover:text-text"
               >
                 {t.clear}
               </button>
@@ -167,7 +165,7 @@ export function SearchBox({
                 choose(s);
               }}
               onMouseEnter={() => setActive(i)}
-              className={`flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1 ${i === active ? "bg-[#2b303b]" : ""}`}
+              className={`flex cursor-pointer items-center gap-2.5 rounded-[3px] px-2 py-1 ${i === active ? "bg-[#2b303b]" : ""}`}
             >
               <img src={spriteFor(s.id, gen)} alt="" loading="lazy" className="pixel size-9" />
               <span>
@@ -184,7 +182,7 @@ export function SearchBox({
                   }}
                   aria-label={t.removeNameFromHistory(s.names[lang])}
                   title={t.removeFromHistory}
-                  className="grid size-5 cursor-pointer place-items-center rounded-full text-muted hover:bg-line hover:text-text"
+                  className="grid size-5 cursor-pointer place-items-center rounded-[3px] text-muted hover:bg-line hover:text-text"
                 >
                   ×
                 </button>

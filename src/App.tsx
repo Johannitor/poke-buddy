@@ -38,7 +38,7 @@ export default function App() {
   };
 
   let content;
-  if (!route.slug) content = <Landing route={route} navigate={navigate} search={search} />;
+  if (!route.slug) content = <Landing route={route} navigate={navigate} />;
   else if (!entry) content = <Message>{t.notInGen(speciesName(route.slug, lang), GENS[route.gen].roman)}</Message>;
   else {
     content = (
@@ -56,7 +56,7 @@ export default function App() {
   return (
     <LangContext value={lang}>
       <div className="flex min-h-screen flex-col">
-        <Header route={route} search={route.slug ? search : null} navigate={navigate} onLang={setLang} />
+        <Header route={route} search={search} navigate={navigate} onLang={setLang} />
         <main className="mx-auto w-full max-w-[1200px] flex-1 p-5">
           <FavoritesBar favorites={favorites} route={route} />
           {content}

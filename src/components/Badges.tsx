@@ -100,8 +100,9 @@ const CATEGORY_COLORS: Record<string, [string, string]> = {
 // ---------- badges ----------
 
 const BADGE =
-  "items-center gap-1 rounded-md py-0.5 text-[11px] font-bold uppercase " +
-  "whitespace-nowrap text-white shadow-[inset_0_-2px_0_rgba(0,0,0,0.2)] [text-shadow:0_1px_1px_rgba(0,0,0,0.4)]";
+  "items-center gap-1 rounded-[3px] py-0.5 text-[11px] font-bold uppercase whitespace-nowrap text-white " +
+  "shadow-[inset_0_1px_0_rgba(255,255,255,0.3),inset_0_-2px_0_rgba(0,0,0,0.25),0_0_0_1px_var(--color-ink),0_2px_0_1px_var(--color-ink)] " +
+  "[text-shadow:0_1px_0_rgba(0,0,0,0.45)]";
 
 function Icon({ children }: { children: ReactNode }) {
   return (

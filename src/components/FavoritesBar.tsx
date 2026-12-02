@@ -11,14 +11,12 @@ export function FavoritesBar({ favorites, route }: { favorites: Favorites; route
   if (!favorites.list.length) return null;
 
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-panel px-4 py-3 text-[13px]">
-      <span className="mr-1 text-xs font-semibold uppercase tracking-widest text-muted">{t.favorites}</span>
+    <div className="mb-4 flex flex-wrap items-center gap-2 chatbox px-4 py-3 text-[13px]">
+      <span className="pixel-title mr-1">{t.favorites}</span>
       {favorites.list.map((f) => (
         <span
           key={f.slug}
-          className={`flex items-center rounded-full border bg-panel-2 ${
-            f.slug === route.slug ? "border-accent" : "border-line"
-          }`}
+          className={`tile tile-hover flex items-center ${f.slug === route.slug ? "tile-pressed" : ""}`}
         >
           <a
             href={routeHref({ ...route, slug: f.slug, form: null })}
@@ -31,7 +29,7 @@ export function FavoritesBar({ favorites, route }: { favorites: Favorites; route
             onClick={() => favorites.toggle(f)}
             aria-label={t.unfavoriteName(f.names[lang])}
             title={t.unfavorite}
-            className="mr-1 grid size-5 cursor-pointer place-items-center rounded-full text-muted hover:bg-line hover:text-text"
+            className="mr-1 grid size-5 cursor-pointer place-items-center rounded-[3px] text-muted hover:bg-line hover:text-text"
           >
             ×
           </button>
@@ -39,7 +37,7 @@ export function FavoritesBar({ favorites, route }: { favorites: Favorites; route
       ))}
       <button
         onClick={favorites.clear}
-        className="ml-auto cursor-pointer rounded-lg border border-line px-2.5 py-1 text-xs text-muted hover:text-text"
+        className="tile tile-hover ml-auto cursor-pointer px-2.5 py-1 text-xs text-muted hover:text-text"
       >
         {t.clearAll}
       </button>

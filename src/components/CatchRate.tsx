@@ -25,7 +25,7 @@ export function CatchRate({ rate }: { rate: number }) {
 
   return (
     <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-line pt-3 text-[13px]">
-      <h2 className="mr-1 text-xs font-semibold uppercase tracking-widest text-muted">{t.catchRate}</h2>
+      <h2 className="pixel-title mr-1">{t.catchRate}</h2>
       <Tooltip
         content={
           <>

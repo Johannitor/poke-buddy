@@ -38,7 +38,7 @@ export function TypeMatchups({ types, gen }: { types: string[]; gen: Gen }) {
             <tr>
               {cols.map((c) => (
                 <th key={c.label} className="px-0.5 pb-1.5">
-                  <span className={`inline-block min-w-[30px] rounded-md px-1.5 py-px text-xs font-bold ${c.cls}`}>{c.label}</span>
+                  <span className={`inline-block min-w-[30px] rounded-[3px] px-1.5 py-px text-xs font-bold ${c.cls}`}>{c.label}</span>
                 </th>
               ))}
             </tr>
@@ -47,7 +47,7 @@ export function TypeMatchups({ types, gen }: { types: string[]; gen: Gen }) {
             {Array.from({ length: depth }, (_, i) => (
               <tr key={i}>
                 {cols.map((c) => (
-                  <td key={c.label} className="px-0.5 py-[3px]">
+                  <td key={c.label} className="px-[3px] py-1">
                     {c.types[i] && <TypeBadge type={c.types[i]} compact />}
                   </td>
                 ))}
@@ -57,7 +57,7 @@ export function TypeMatchups({ types, gen }: { types: string[]; gen: Gen }) {
         </table>
         {immune.length > 0 && (
           <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-line pt-3">
-            <span className="mr-1 text-xs font-semibold uppercase tracking-wider text-muted">{t.noEffectFrom}</span>
+            <span className="pixel-title mr-1">{t.noEffectFrom}</span>
             {immune.map((type) => (
               <TypeBadge key={type} type={type} />
             ))}

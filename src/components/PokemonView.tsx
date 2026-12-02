@@ -113,7 +113,7 @@ export function PokemonView({
         <div className="flex flex-col gap-4">
           <Card>
             <div className="flex items-center gap-4">
-              <div className="grid size-28 flex-none place-items-center rounded-xl bg-panel-2">
+              <div className="tile grid size-28 flex-none place-items-center">
                 {sprite && <img src={sprite} alt={name} className="pixel max-h-24 max-w-24" />}
               </div>
               <div className="min-w-0">
@@ -149,8 +149,8 @@ export function PokemonView({
                     key={v.pokemon.name}
                     onClick={() => onForm(v.isDefault ? null : v.pokemon.name)}
                     aria-pressed={v === current}
-                    className={`cursor-pointer rounded-full border bg-panel-2 px-3 py-1 text-xs ${
-                      v === current ? "border-accent text-text" : "border-line text-muted hover:text-text"
+                    className={`tile tile-hover cursor-pointer px-3 py-1 text-xs ${
+                      v === current ? "tile-pressed text-text" : "text-muted hover:text-text"
                     }`}
                   >
                     {varietyLabel(v, speciesName, lang)}

@@ -84,13 +84,13 @@ export function Moves({ pokemon, vg, gameLabel, level, note = null, onOpenMove }
 
   return (
     <Card title={t.moves(gameLabel)}>
-      <div className="mb-3 flex flex-wrap gap-1">
+      <div className="mb-4 flex flex-wrap gap-2">
         {MOVE_TABS.filter((method) => groups[method].length).map((method) => (
           <button
             key={method}
             onClick={() => setTab(method)}
-            className={`cursor-pointer rounded-full border bg-panel-2 px-3 py-1 text-[13px] ${
-              method === current ? "border-accent text-text" : "border-line text-muted"
+            className={`tile tile-hover cursor-pointer px-3 py-1 text-[13px] ${
+              method === current ? "tile-pressed text-text" : "text-muted hover:text-text"
             }`}
           >
             {t.moveTabs[method]}

@@ -9,7 +9,6 @@ const en = {
   landingIntro:
     "Types, matchups, evolutions, abilities, moves and stats for every Pokémon, as they are in the game you're playing.",
   pickGame: "Which game are you playing?",
-  thenSearch: "Then search for a Pokémon",
   notInGen: (name: string, gen: string) => `${name} isn't available in Gen ${gen}.`,
   loadingPokemon: (name: string) => `Loading ${name}…`,
   failedPokemon: (name: string, error: string) => `Failed to load ${name} (${error}).`,
@@ -121,7 +120,6 @@ const de: Strings = {
   landingIntro:
     "Typen, Schwächen, Entwicklungen, Fähigkeiten, Attacken und Statuswerte jedes Pokémon – so, wie sie in deinem Spiel sind.",
   pickGame: "Welches Spiel spielst du?",
-  thenSearch: "Dann such dir ein Pokémon aus",
   notInGen: (name, gen) => `${name} gibt es in Gen ${gen} nicht.`,
   loadingPokemon: (name) => `Lade ${name} …`,
   failedPokemon: (name, error) => `${name} konnte nicht geladen werden (${error}).`,

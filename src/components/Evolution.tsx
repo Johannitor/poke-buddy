@@ -37,8 +37,8 @@ export function Evolution({ chain, currentId, version }: { chain: ChainLink; cur
                       key={s.id}
                       {...t}
                       href={routeHref({ ...version, slug: s.slug })}
-                      className={`flex h-[134px] min-w-0 flex-col items-center rounded-lg border bg-panel-2 p-1.5 text-center no-underline hover:border-[#4a5263] ${
-                        s.id === currentId ? "border-accent" : "border-transparent"
+                      className={`tile tile-hover flex h-[134px] min-w-0 flex-col items-center p-1.5 text-center no-underline ${
+                        s.id === currentId ? "tile-pressed" : ""
                       }`}
                     >
                       <img src={spriteFor(s.id, version.gen)} alt="" loading="lazy" className="pixel size-14 flex-none" />
