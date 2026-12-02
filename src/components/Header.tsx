@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { GENS, GEN_LIST, defaultGame, isGen } from "../lib/constants";
+import type { History } from "../lib/history";
 import type { Route } from "../lib/route";
 import type { SpeciesEntry } from "../lib/types";
 import { SearchBox } from "./SearchBox";
@@ -19,7 +20,17 @@ function Select({ label, value, onChange, children }: { label: string; value: st
   );
 }
 
-export function Header({ route, species, navigate }: { route: Route; species: SpeciesEntry[]; navigate: (r: Route) => void }) {
+export function Header({
+  route,
+  species,
+  history,
+  navigate,
+}: {
+  route: Route;
+  species: SpeciesEntry[];
+  history: History;
+  navigate: (r: Route) => void;
+}) {
   return (
     <header className="sticky top-0 z-10 flex flex-wrap items-center gap-4 border-b border-line bg-bg/90 px-5 py-3 backdrop-blur">
       <div className="text-[17px] font-bold">
@@ -50,7 +61,13 @@ export function Header({ route, species, navigate }: { route: Route; species: Sp
         </Select>
       </div>
 
-      <SearchBox species={species} gen={route.gen} onSelect={(s) => navigate({ ...route, slug: s.slug, form: null })} />
+      <SearchBox
+        species={species}
+        gen={route.gen}
+        recent={history.list}
+        onRemoveRecent={history.remove}
+        onClearRecent={history.clear}
+        onSelect={(s) => navigate({ ...route, slug: s.slug, form: null })} />
     </header>
   );
 }

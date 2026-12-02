@@ -1,7 +1,9 @@
+import { useEffect } from "react";
 import { getJSON } from "./lib/api";
 import { GENS } from "./lib/constants";
 import type { Gen } from "./lib/constants";
 import { useFavorites } from "./lib/favorites";
+import { useHistory } from "./lib/history";
 import { useAsync } from "./lib/hooks";
 import type { PokemonSpeciesList } from "./lib/pokeapi-types";
 import { idFromUrl, pretty } from "./lib/pokemon";
@@ -23,16 +25,22 @@ async function loadSpecies(gen: Gen): Promise<SpeciesEntry[]> {
 
 export default function App() {
   const [route, navigate] = useHashRoute();
-  const favorites = useFavorites();
+  const favorites = useFavorites(route.vg);
   const species = useAsync(() => loadSpecies(route.gen), [route.gen]);
   const list = species.status === "done" ? species.data : [];
+  const history = useHistory(route.vg);
+  const entry = route.slug ? list.find((s) => s.slug === route.slug) : undefined;
+
+  // Every Pokémon shown in a game goes to the top of that game's history.
+  useEffect(() => {
+    if (entry) history.add(entry);
+  }, [entry?.slug, route.vg]); // history.add changes every render
 
   let content;
   if (species.status === "error") content = <Message error>Couldn't reach PokéAPI ({species.error.message}).</Message>;
   else if (!route.slug) content = <Message>Search for a Pokémon to get started.</Message>;
   else if (species.status === "loading") content = <Message>Loading…</Message>;
   else {
-    const entry = list.find((s) => s.slug === route.slug);
     content = entry ? (
       <PokemonView
         entry={entry}
@@ -51,7 +59,7 @@ export default function App() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <Header route={route} species={list} navigate={navigate} />
+      <Header route={route} species={list} history={history} navigate={navigate} />
       <main className="mx-auto w-full max-w-[1200px] flex-1 p-5">
         <FavoritesBar favorites={favorites} route={route} />
         {content}

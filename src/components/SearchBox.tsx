@@ -26,12 +26,28 @@ function findMatches(species: SpeciesEntry[], q: string): SpeciesEntry[] {
 
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
 
-export function SearchBox({ species, gen, onSelect }: { species: SpeciesEntry[]; gen: Gen; onSelect: (s: SpeciesEntry) => void }) {
+export function SearchBox({
+  species,
+  gen,
+  recent,
+  onRemoveRecent,
+  onClearRecent,
+  onSelect,
+}: {
+  species: SpeciesEntry[];
+  gen: Gen;
+  recent: SpeciesEntry[]; // shown while the box is empty
+  onRemoveRecent: (slug: string) => void;
+  onClearRecent: () => void;
+  onSelect: (s: SpeciesEntry) => void;
+}) {
   const input = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
-  const [active, setActive] = useState(0);
-  const matches = findMatches(species, query);
+  const [selected, setActive] = useState(0);
+  const showRecent = !query.trim();
+  const matches = showRecent ? recent : findMatches(species, query);
+  const active = Math.min(selected, matches.length - 1); // removing a recent entry can shorten the list
 
   // Ctrl/⌘+K anywhere, or "/" when not typing elsewhere, jumps to the search box.
   useEffect(() => {
@@ -82,7 +98,10 @@ export function SearchBox({ species, gen, onSelect }: { species: SpeciesEntry[];
           setOpen(true);
         }}
         onKeyDown={onKeyDown}
-        onFocus={() => setOpen(true)}
+        onFocus={() => {
+          setActive(0);
+          setOpen(true);
+        }}
         onBlur={() => setOpen(false)}
         className="peer w-full rounded-lg border border-line bg-panel-2 px-3 py-2 outline-none placeholder:text-muted focus:border-[#4a5263]"
       />
@@ -91,7 +110,21 @@ export function SearchBox({ species, gen, onSelect }: { species: SpeciesEntry[];
       </kbd>
 
       {open && matches.length > 0 && (
-        <ul className="absolute inset-x-0 top-full z-20 mt-1 max-h-[340px] overflow-y-auto rounded-lg border border-line bg-panel-2 p-1 shadow-[0_10px_30px_rgba(0,0,0,0.5)]">
+        <ul className="absolute inset-x-0 top-full z-20 mt-1 max-h-[380px] overflow-y-auto rounded-lg border border-line bg-panel-2 p-1 shadow-[0_10px_30px_rgba(0,0,0,0.5)]">
+          {showRecent && (
+            <li className="flex items-center px-2 pb-1 pt-0.5 text-xs font-semibold uppercase tracking-widest text-muted">
+              Recent
+              <button
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  onClearRecent();
+                }}
+                className="ml-auto cursor-pointer rounded px-1.5 font-normal normal-case tracking-normal hover:text-text"
+              >
+                Clear
+              </button>
+            </li>
+          )}
           {matches.map((s, i) => (
             <li
               key={s.id}
@@ -106,6 +139,20 @@ export function SearchBox({ species, gen, onSelect }: { species: SpeciesEntry[];
               <img src={spriteFor(s.id, gen)} alt="" loading="lazy" className="pixel size-9" />
               <span>{s.name}</span>
               <span className="ml-auto text-xs tabular-nums text-muted">{dexNo(s.id)}</span>
+              {showRecent && (
+                <button
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    onRemoveRecent(s.slug);
+                  }}
+                  aria-label={`Remove ${s.name} from history`}
+                  title="Remove from history"
+                  className="grid size-5 cursor-pointer place-items-center rounded-full text-muted hover:bg-line hover:text-text"
+                >
+                  ×
+                </button>
+              )}
             </li>
           ))}
         </ul>

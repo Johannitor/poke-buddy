@@ -27,6 +27,12 @@ interface TypeSlot {
   type: NamedRef;
 }
 
+interface AbilitySlot {
+  ability: NamedRef;
+  is_hidden: boolean;
+  slot: number;
+}
+
 interface StatEntry {
   base_stat: number;
   stat: NamedRef;
@@ -37,6 +43,9 @@ export interface Pokemon {
   name: string;
   types: TypeSlot[];
   past_types?: { generation: NamedRef; types: TypeSlot[] }[];
+  abilities: AbilitySlot[];
+  // `ability: null` means the slot didn't exist yet (e.g. no hidden ability before Gen 5).
+  past_abilities?: { generation: NamedRef; abilities: (Omit<AbilitySlot, "ability"> & { ability: NamedRef | null })[] }[];
   stats: StatEntry[];
   past_stats?: { generation: NamedRef; stats: StatEntry[] }[];
   sprites: {
@@ -97,6 +106,14 @@ export interface EvolutionChain {
 // Only the texts: a move's numbers come from the generated src/data/moves.json.
 export interface Move {
   name: string;
+  effect_entries: (Localized & { short_effect: string })[];
+  flavor_text_entries: (Localized & { flavor_text: string; version_group: NamedRef })[];
+}
+
+export interface Ability {
+  name: string;
+  generation: NamedRef; // the generation that introduced it
+  names: (Localized & { name: string })[];
   effect_entries: (Localized & { short_effect: string })[];
   flavor_text_entries: (Localized & { flavor_text: string; version_group: NamedRef })[];
 }

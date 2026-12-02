@@ -1,6 +1,6 @@
 import { GENS, MOVE_TABS, NAME_OVERRIDES, POWER_NOTES, SPECIAL_TYPES_GEN3, VG_RANK, attackTypes, genOfVg } from "./constants";
 import type { Gen, LearnMethod } from "./constants";
-import type { ChainLink, EvolutionDetail, Move, NamedRef, Pokemon, PokemonForm, PokemonType } from "./pokeapi-types";
+import type { ChainLink, EvolutionDetail, NamedRef, Pokemon, PokemonForm, PokemonType } from "./pokeapi-types";
 import type { Version } from "./types";
 import MACHINES from "../data/machines.json";
 import MOVE_DATA from "../data/moves.json";
@@ -24,7 +24,7 @@ export const englishName = (names: { language: NamedRef; name: string }[] | unde
   english(names)?.name ?? pretty(fallback);
 
 const ROMAN_VALUES: Record<string, number> = { i: 1, ii: 2, iii: 3, iv: 4, v: 5, vi: 6, vii: 7, viii: 8, ix: 9 };
-const genNumber = (ref: NamedRef) => ROMAN_VALUES[ref.name.replace("generation-", "")] ?? 99;
+export const genNumber = (ref: NamedRef) => ROMAN_VALUES[ref.name.replace("generation-", "")] ?? 99;
 
 // Version-group ids (Game.rank) are chronological except Colosseum (12) and XD (13),
 // which are Gen 3 spin-offs released alongside Gen 4/5.
@@ -74,6 +74,24 @@ function pastForGen<T extends { generation: NamedRef }>(entries: T[] | undefined
 
 export function typesForGen(p: Pokemon, gen: Gen): string[] {
   return (pastForGen(p.past_types, gen)?.types ?? p.types).map((t) => t.type.name);
+}
+
+export interface AbilityRef {
+  slug: string;
+  hidden: boolean;
+}
+
+/** The abilities a Pokémon had in the given gen, by slot. Hidden abilities only exist from Gen 5 on. */
+export function abilitiesForGen(p: Pokemon, gen: Gen): AbilityRef[] {
+  const slots = new Map(p.abilities.map((a) => [a.slot, a as { ability: NamedRef | null; is_hidden: boolean; slot: number }]));
+  const later = (p.past_abilities ?? [])
+    .filter((e) => genNumber(e.generation) >= gen)
+    .sort((a, b) => genNumber(b.generation) - genNumber(a.generation)); // apply oldest last
+  for (const entry of later) for (const a of entry.abilities) slots.set(a.slot, a);
+  return [...slots.values()]
+    .filter((a) => a.ability && (gen >= 5 || !a.is_hidden))
+    .sort((a, b) => a.slot - b.slot)
+    .map((a) => ({ slug: a.ability!.name, hidden: a.is_hidden }));
 }
 
 export function statsForGen(p: Pokemon, gen: Gen): Record<string, number> {
@@ -164,8 +182,10 @@ export function moveForVg(slug: string, vg: string): MoveInfo {
   };
 }
 
-// In-game description from the selected game, else the closest earlier one.
-export function flavorTextForVg(m: Move, vg: string): string {
+type FlavorTexts = { flavor_text_entries: { language: NamedRef; flavor_text: string; version_group: NamedRef }[] };
+
+// In-game description (of a move, ability, …) from the selected game, else the closest earlier one.
+export function flavorTextForVg(m: FlavorTexts, vg: string): string {
   const entries = m.flavor_text_entries.filter(isEnglish);
   const rank = VG_RANK[vg];
   const best = entries
@@ -175,7 +195,7 @@ export function flavorTextForVg(m: Move, vg: string): string {
   return (best ?? entries[0])?.flavor_text.replace(/\s+/g, " ").replace(/\u00AD /g, "").trim() ?? "";
 }
 
-export function shortEffect(m: Move, effectChance: number | null): string {
+export function shortEffect(m: { effect_entries: { language: NamedRef; short_effect: string }[] }, effectChance: number | null): string {
   return (english(m.effect_entries)?.short_effect ?? "")
     .replaceAll("$effect_chance", String(effectChance ?? ""));
 }

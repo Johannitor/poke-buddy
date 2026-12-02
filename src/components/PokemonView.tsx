@@ -1,14 +1,15 @@
 import { useState } from "react";
 import { getJSON } from "../lib/api";
 import { GENS } from "../lib/constants";
-import { useAsync } from "../lib/hooks";
+import { useAsync, useDocumentTitle } from "../lib/hooks";
 import type { EvolutionChain, Pokemon, PokemonForm, PokemonSpecies } from "../lib/pokeapi-types";
 import {
-  LATEST_RANK, dexNo, english, englishName, introducedBy, spriteFor, statsForGen, typesForGen,
+  LATEST_RANK, abilitiesForGen, dexNo, english, englishName, introducedBy, spriteFor, statsForGen, typesForGen,
   varietiesInGame, varietyLabel, varietyTitle,
 } from "../lib/pokemon";
 import type { Variety } from "../lib/pokemon";
 import type { SpeciesEntry, Version } from "../lib/types";
+import { Abilities } from "./Abilities";
 import { TypeBadge } from "./Badges";
 import { Card, Message } from "./Card";
 import { Evolution } from "./Evolution";
@@ -44,6 +45,18 @@ async function loadPokemon(id: number) {
   return { species, varieties, chain };
 }
 
+type Loaded = Awaited<ReturnType<typeof loadPokemon>>;
+
+/** The varieties available in the game, the default one, and the one to show. */
+function pickVariety({ species, varieties }: Loaded, form: string | null, vg: string) {
+  const speciesName = englishName(species.names, species.name);
+  const available = varietiesInGame(varieties, vg);
+  const base = available.find((v) => v.isDefault) ?? available[0];
+  // A form that doesn't exist in this game (e.g. a Mega before X/Y) falls back to the default.
+  const current = available.find((v) => v.pokemon.name === form) ?? base;
+  return { speciesName, available, base, current, name: varietyTitle(current, speciesName) };
+}
+
 export function PokemonView({
   entry,
   version,
@@ -62,16 +75,13 @@ export function PokemonView({
   const state = useAsync(() => loadPokemon(entry.id), [entry.id]);
   const [level, setLevel] = useState(50);
   const [openMove, setOpenMove] = useState<string | null>(null);
+  useDocumentTitle(state.status === "done" ? pickVariety(state.data, form, version.vg).name : entry.name);
 
   if (state.status === "loading") return <Message>Loading {entry.name}…</Message>;
   if (state.status === "error") return <Message error>Failed to load {entry.name} ({state.error.message}).</Message>;
 
   const { species, chain } = state.data;
-  const speciesName = englishName(species.names, species.name);
-  const available = varietiesInGame(state.data.varieties, version.vg);
-  const base = available.find((v) => v.isDefault) ?? available[0];
-  // A form that doesn't exist in this game (e.g. a Mega before X/Y) falls back to the default.
-  const current = available.find((v) => v.pokemon.name === form) ?? base;
+  const { speciesName, available, base, current, name } = pickVariety(state.data, form, version.vg);
   const { pokemon } = current;
 
   // Some forms have no learnset of their own for a game (e.g. Deoxys in Emerald is
@@ -86,7 +96,6 @@ export function PokemonView({
     (version.gen === 5 && versionSprites?.animated?.front_default) ||
     versionSprites?.front_default ||
     (current.isDefault ? spriteFor(species.id, version.gen) : pokemon.sprites.front_default);
-  const name = varietyTitle(current, speciesName);
   const genus = english(species.genera)?.genus ?? "";
   const types = typesForGen(pokemon, version.gen);
   const battleOnly = current.form?.is_battle_only;
@@ -143,6 +152,8 @@ export function PokemonView({
                 ))}
               </div>
             )}
+
+            <Abilities abilities={abilitiesForGen(pokemon, version.gen)} version={version} />
           </Card>
 
           <TypeMatchups types={types} gen={version.gen} />

@@ -26,3 +26,15 @@ export function useAsync<T>(load: () => Promise<T>, deps: unknown[]): AsyncState
   }, [key]); // the caller lists what `load` depends on
   return state.key === key ? state : { status: "loading" };
 }
+
+const BASE_TITLE = "PokéBuddy";
+
+/** Show `title` in the browser tab while the calling component is mounted. */
+export function useDocumentTitle(title: string | null) {
+  useEffect(() => {
+    document.title = title ? `${title} · ${BASE_TITLE}` : BASE_TITLE;
+    return () => {
+      document.title = BASE_TITLE;
+    };
+  }, [title]);
+}
