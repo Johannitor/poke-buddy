@@ -214,6 +214,34 @@ export function damageTaken(types: PokemonType[], gen: Gen): Record<string, numb
   return mult;
 }
 
+// ---------- catch rate ----------
+
+// Capture rates cluster (3 legendaries, 45 starters, 255 early bugs…), so the
+// 0–5 ease scale uses thresholds that keep those clusters apart.
+const CATCH_LEVELS = [
+  { max: 3, label: "Extremely hard" },
+  { max: 30, label: "Very hard" },
+  { max: 60, label: "Hard" },
+  { max: 120, label: "Moderate" },
+  { max: 190, label: "Easy" },
+  { max: 255, label: "Very easy" },
+];
+
+/** 0 (legendary) … 5 (very easy), with a label. */
+export function catchLevel(rate: number): { level: number; label: string } {
+  const level = CATCH_LEVELS.findIndex((l) => rate <= l.max);
+  return { level, label: CATCH_LEVELS[level].label };
+}
+
+/**
+ * Approximate chance a plain Poké Ball catches it, no status condition (Gen 3–6).
+ * The catch value is rate × (3·maxHP − 2·HP) / (3·maxHP), and a throw succeeds
+ * with roughly value / 255: rate / 765 at full HP, about rate / 255 at 1 HP.
+ */
+export function catchChance(rate: number, hp: "full" | "one"): number {
+  return Math.min(1, rate / (hp === "full" ? 765 : 255));
+}
+
 // ---------- stat calculator ----------
 
 // Gen 3+ stat formula with IV 0, EV 0 and a hindering (×0.9) nature.

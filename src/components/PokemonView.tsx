@@ -12,6 +12,7 @@ import type { SpeciesEntry, Version } from "../lib/types";
 import { Abilities } from "./Abilities";
 import { TypeBadge } from "./Badges";
 import { Card, Message } from "./Card";
+import { CatchRate } from "./CatchRate";
 import { Evolution } from "./Evolution";
 import { MoveDialog } from "./MoveDialog";
 import { LevelControl } from "./LevelControl";
@@ -153,6 +154,7 @@ export function PokemonView({
               </div>
             )}
 
+            <CatchRate rate={species.capture_rate} />
             <Abilities abilities={abilitiesForGen(pokemon, version.gen)} version={version} />
           </Card>
 

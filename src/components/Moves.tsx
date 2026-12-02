@@ -6,6 +6,7 @@ import { groupByMachine, machineForVg, machineLabel, moveForVg, movesByMethod, m
 import type { LearnedMove, MachineNumber, MoveInfo } from "../lib/pokemon";
 import { CategoryBadge, TypeBadge } from "./Badges";
 import { Card } from "./Card";
+import { HAS_TOOLTIP, Tooltip } from "./Tooltip";
 
 const TH = "border-b border-line px-2 py-2 text-left text-[11px] font-semibold uppercase tracking-wider text-muted";
 const TD = "px-2 py-[7px]";
@@ -25,8 +26,18 @@ function PowerCell({ m }: { m: MoveInfo }) {
   if (m.power) return <NumCell value={m.power} />;
   if (m.powerLabel !== "—") {
     return (
-      <td className={`${TD} ${NUM} text-xs font-semibold text-gold`} title={m.powerNote ?? ""}>
-        {m.powerLabel}
+      <td className={`${TD} ${NUM} text-xs font-semibold text-gold`}>
+        {m.powerNote ? (
+          <Tooltip content={m.powerNote}>
+            {(t) => (
+              <button type="button" {...t} className={HAS_TOOLTIP}>
+                {m.powerLabel}
+              </button>
+            )}
+          </Tooltip>
+        ) : (
+          m.powerLabel
+        )}
       </td>
     );
   }

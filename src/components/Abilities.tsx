@@ -4,6 +4,7 @@ import type { Ability } from "../lib/pokeapi-types";
 import { english, englishName, flavorTextForVg, genNumber } from "../lib/pokemon";
 import type { AbilityRef } from "../lib/pokemon";
 import type { Version } from "../lib/types";
+import { HAS_TOOLTIP, Tooltip } from "./Tooltip";
 
 const loadAbilities = (refs: AbilityRef[]) => Promise.all(refs.map((r) => getJSON<Ability>(`/ability/${r.slug}/`)));
 
@@ -22,6 +23,7 @@ export function Abilities({ abilities, version }: { abilities: AbilityRef[]; ver
             const a = state.status === "done" ? state.data[i] : null;
             // An ability from a later gen can't show up here (PokéAPI doesn't always backdate slots).
             if (a && genNumber(a.generation) > version.gen) return null;
+            const effect = a && english(a.effect_entries)?.short_effect;
             return (
               <li key={ref.slug} className="text-[13px]">
                 <div className="flex items-center gap-2 font-semibold">
@@ -32,8 +34,20 @@ export function Abilities({ abilities, version }: { abilities: AbilityRef[]; ver
                     </span>
                   )}
                 </div>
-                <p className="text-muted" title={a ? english(a.effect_entries)?.short_effect : undefined}>
-                  {a ? flavorTextForVg(a, version.vg) : "…"}
+                <p className="text-muted">
+                  {effect ? (
+                    <Tooltip content={effect}>
+                      {(t) => (
+                        <button type="button" {...t} className={`text-left ${HAS_TOOLTIP}`}>
+                          {flavorTextForVg(a!, version.vg)}
+                        </button>
+                      )}
+                    </Tooltip>
+                  ) : a ? (
+                    flavorTextForVg(a, version.vg)
+                  ) : (
+                    "…"
+                  )}
                 </p>
               </li>
             );

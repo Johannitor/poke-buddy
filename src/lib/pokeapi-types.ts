@@ -18,6 +18,7 @@ export interface PokemonSpecies {
   name: string;
   names: (Localized & { name: string })[];
   genera: (Localized & { genus: string })[];
+  capture_rate: number; // 3–255, higher is easier; the latest value, PokéAPI keeps no history
   varieties: { is_default: boolean; pokemon: NamedRef }[];
   evolution_chain: { url: string };
 }
