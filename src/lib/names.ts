@@ -16,6 +16,7 @@ const lookup = (table: Record<string, Localized>) => (slug: string, lang: Lang) 
 
 export const speciesName = (slug: string, lang: Lang) => bySlug.get(slug)?.names[lang] ?? pretty(slug);
 export const typeName = lookup(NAMES.types);
+export const abilityName = lookup(NAMES.abilities);
 export const targetName = lookup(NAMES.targets);
 export const itemName = lookup(NAMES.items);
 export const locationName = lookup(NAMES.locations);
