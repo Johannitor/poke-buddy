@@ -95,6 +95,14 @@ export const TYPE_COLORS: Record<string, string> = {
   steel: "#9a9ab8", fairy: "#df8fa6", unknown: "#5b7b78", shadow: "#5b7b78",
 };
 
+// Balls in the catch calculator; their names are bundled by scripts/generate-data.ts.
+export const BALLS = [
+  "poke-ball", "great-ball", "ultra-ball", "master-ball", "net-ball", "dive-ball", "nest-ball", "repeat-ball", "timer-ball",
+  "quick-ball", "dusk-ball", "heal-ball", "luxury-ball", "premier-ball", "fast-ball", "level-ball", "lure-ball", "heavy-ball",
+  "love-ball", "moon-ball", "friend-ball",
+] as const;
+export type BallSlug = (typeof BALLS)[number];
+
 export const STAT_KEYS = ["hp", "attack", "defense", "special-attack", "special-defense", "speed"];
 
 

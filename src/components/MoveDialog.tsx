@@ -1,4 +1,3 @@
-import { useEffect, useRef } from "react";
 import { getJSON } from "../lib/api";
 import { useAsync } from "../lib/hooks";
 import { useLang, useT } from "../lib/i18n";
@@ -6,6 +5,7 @@ import { targetName } from "../lib/names";
 import type { Move } from "../lib/pokeapi-types";
 import { flavorTextForVg, moveForVg, shortEffect } from "../lib/pokemon";
 import { CategoryBadge, TypeBadge } from "./Badges";
+import { Dialog } from "./Dialog";
 
 /** In-game description and effect text: the only part of a move that needs a request. */
 function MoveTexts({ slug, vg, effectChance }: { slug: string; vg: string; effectChance: number | null }) {
@@ -67,35 +67,10 @@ function MoveDetails({ slug, vg }: { slug: string; vg: string }) {
   );
 }
 
-/** Native modal <dialog>: Esc, the × button and clicking the backdrop all close it. */
 export function MoveDialog({ slug, vg, onClose }: { slug: string | null; vg: string; onClose: () => void }) {
-  const t = useT();
-  const ref = useRef<HTMLDialogElement>(null);
-
-  useEffect(() => {
-    const dlg = ref.current;
-    if (slug && dlg && !dlg.open) dlg.showModal();
-    if (!slug && dlg?.open) dlg.close();
-  }, [slug]);
-
   return (
-    <dialog
-      ref={ref}
-      onClose={onClose}
-      // Clicks on the backdrop land on the <dialog> itself.
-      onClick={(e) => e.target === ref.current && ref.current.close()}
-      className="m-auto w-[min(440px,calc(100vw-32px))] chatbox p-0 text-text outline-none"
-    >
-      <div className="relative px-5 pb-5 pt-[18px]">
-        <button
-          onClick={() => ref.current?.close()}
-          aria-label={t.close}
-          className="absolute right-4 top-3 cursor-pointer px-1 text-2xl leading-none text-muted outline-none hover:text-text focus-visible:text-text"
-        >
-          ×
-        </button>
-        {slug && <MoveDetails slug={slug} vg={vg} />}
-      </div>
-    </dialog>
+    <Dialog open={!!slug} onClose={onClose} className="w-[min(440px,calc(100vw-32px))]">
+      {slug && <MoveDetails slug={slug} vg={vg} />}
+    </Dialog>
   );
 }

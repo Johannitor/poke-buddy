@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { GENS, GEN_LIST, defaultGame, isGen } from "../lib/constants";
 import { useLang, useT } from "../lib/i18n";
 import { LANGS } from "../lib/lang";
@@ -7,24 +6,7 @@ import { routeHref } from "../lib/route";
 import type { Route } from "../lib/route";
 import { SearchBox } from "./SearchBox";
 import type { SearchBoxProps } from "./SearchBox";
-import { PixelTitle, TileButton } from "./ui";
-
-function Select({ label, value, onChange, children }: { label: string; value: string; onChange: (v: string) => void; children: ReactNode }) {
-  return (
-    <label className="tile tile-hover tile-focus flex items-center">
-      <PixelTitle as="span" className="pl-2.5 pr-1 text-[8px]">
-        {label}
-      </PixelTitle>
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="cursor-pointer bg-transparent px-2 py-1.5 outline-none [&>option]:bg-panel-2"
-      >
-        {children}
-      </select>
-    </label>
-  );
-}
+import { Select, TileButton } from "./ui";
 
 export function Header({
   route,
@@ -45,7 +27,7 @@ export function Header({
         Poké<span className="text-accent">Buddy</span>
       </a>
 
-      <div className="flex gap-2">
+      <div className="flex min-w-0 gap-2">
         <Select
           label={t.gen}
           value={String(route.gen)}

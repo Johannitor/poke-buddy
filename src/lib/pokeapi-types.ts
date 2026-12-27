@@ -18,7 +18,7 @@ export interface PokemonSpecies {
   name: string;
   names: (Localized & { name: string })[];
   genera: (Localized & { genus: string })[];
-  capture_rate: number; // 3–255, higher is easier; the latest value, PokéAPI keeps no history
+  capture_rate: number; // 3–255, higher is easier; the latest value; captureRateFor corrects it for older games
   varieties: { is_default: boolean; pokemon: NamedRef }[];
   evolution_chain: { url: string };
 }
@@ -47,6 +47,7 @@ export interface Pokemon {
   abilities: AbilitySlot[];
   // `ability: null` means the slot didn't exist yet (e.g. no hidden ability before Gen 5).
   past_abilities?: { generation: NamedRef; abilities: (Omit<AbilitySlot, "ability"> & { ability: NamedRef | null })[] }[];
+  weight: number; // hectograms
   stats: StatEntry[];
   past_stats?: { generation: NamedRef; stats: StatEntry[] }[];
   sprites: {

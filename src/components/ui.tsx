@@ -18,8 +18,26 @@ export function TileButton({ pressed, className = "", ...props }: ComponentProps
 }
 
 /** Heading or label in the pixel font; `as` picks the element (a heading by default). */
-export function PixelTitle({ as: Tag = "h2", className = "", children }: { as?: "h2" | "h3" | "span"; className?: string; children: ReactNode }) {
-  return <Tag className={`pixel-title ${className}`}>{children}</Tag>;
+export function PixelTitle({ as: Tag = "h2", id, className = "", children }: { as?: "h2" | "h3" | "span"; id?: string; className?: string; children: ReactNode }) {
+  return <Tag id={id} className={`pixel-title ${className}`}>{children}</Tag>;
+}
+
+/** A dropdown in a tile, with its label in front. */
+export function Select({ label, value, onChange, children }: { label: string; value: string; onChange: (v: string) => void; children: ReactNode }) {
+  return (
+    <label className="tile tile-hover tile-focus flex min-w-0 items-center">
+      <PixelTitle as="span" className="pl-2.5 pr-1 text-[8px]">
+        {label}
+      </PixelTitle>
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="min-w-0 cursor-pointer text-ellipsis bg-transparent px-2 py-1.5 outline-none [&>option]:bg-panel-2"
+      >
+        {children}
+      </select>
+    </label>
+  );
 }
 
 /** Small square "×" button that removes an entry from a list. */

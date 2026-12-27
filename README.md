@@ -59,6 +59,13 @@ shows the data for the game you picked, not today's values.
   level-up learnset in order and keeping the last four moves, and the app does the same.
 - **Stat calculator**: the minimum stats at the chosen level (0 IVs, 0 EVs,
   hindering nature) next to the base stats.
+- **Catch rate and catch calculator**: the catch rate's tooltip shows the odds of a plain
+  Poké Ball at the chosen level. The calculator icon next to it opens a dialog with the
+  chance per throw for every ball in the game, given the wild Pokémon's level, remaining HP,
+  status condition, turn, place and more. It uses that generation's own formula, including
+  critical captures from Gen V on.
+- **Type chart** of the selected generation in a floating panel. Drag the button and
+  the panel wherever they suit you; both stay there between visits.
 - **Shareable URLs**: the address bar holds generation, game, Pokémon and form
   (`#4/platinum/gyarados`, `#6/x-y/charizard/charizard-mega-x`), so you can bookmark
   or share any page.
@@ -123,7 +130,9 @@ src/
 │   └── names.json        # Type, move target, evolution item and place names
 ├── lib/
 │   ├── api.ts            # PokéAPI fetching with memory + Cache Storage caching
+│   ├── catch.ts          # Catch formulas per generation, ball bonuses
 │   ├── constants.ts      # Games, type colours, special move-power labels
+│   ├── draggable.ts      # useDraggable: move floating elements, keep their place
 │   ├── hooks.ts          # useAsync, useDocumentTitle
 │   ├── lang.ts           # Supported languages
 │   ├── strings.ts        # All UI text, per language
@@ -135,8 +144,9 @@ src/
 │   └── pokemon.ts        # Generation-correct logic: types, stats, moves,
 │                         # matchups, evolutions, move prediction, stat formula
 └── components/           # Header, SearchBox, PokemonView, TypeMatchups,
-                          # Evolution, Moves, MoveDialog, LevelControl,
-                          # StatCalculator, Badges (type/category icons), Card
+                          # Evolution, Moves, MoveDialog, Dialog, LevelControl,
+                          # StatCalculator, CatchCalculator, TypeChart,
+                          # Badges (type/category icons), Card
 scripts/
 └── generate-data.ts   # Builds src/data/*.json from PokéAPI's CSV data
 ```
@@ -157,6 +167,7 @@ uses them to show each value as it was in the selected game:
 | Evolution method | `evolution_details[].version_group`         |
 | Learnsets        | `version_group_details`, including `order`  |
 | Form availability| `pokemon-form.version_group` (the game a form was introduced in) |
+| Capture rate     | `capture_rate` (latest only; `src/lib/catch.ts` corrects the legendaries that changed) |
 | Move category    | `damage_class`, or the move's type in Gen III |
 
 Moves learned at the same level are kept in the game's learnset `order`. This order
@@ -190,7 +201,7 @@ pinned to one upstream commit (`POKEAPI_COMMIT`) so regenerating is reproducible
   supported game.
 - [`src/data/species.json`](src/data/species.json): every species up to Gen VI with its names, so
   search (in every language) needs no request.
-- [`src/data/names.json`](src/data/names.json): names of types, move targets, and the items and
+- [`src/data/names.json`](src/data/names.json): names of types, move targets, Poké Balls, and the items and
   places evolutions mention.
 
 All are committed and bundled with the app, so the moves table and search work without any
@@ -255,3 +266,4 @@ their respective owners and are served by PokéAPI (see [Disclaimer](#disclaimer
   [PokeAPI/sprites](https://github.com/PokeAPI/sprites) for the sprites. Thank you!
 - [Bulbapedia](https://bulbapedia.bulbagarden.net) for documenting game mechanics such
   as how wild Pokémon movesets are generated.
+- [The Cave of Dragonflies](https://www.dragonflycave.com/mechanics) for its write-ups of the capture formulas.

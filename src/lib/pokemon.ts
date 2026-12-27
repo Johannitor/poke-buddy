@@ -8,7 +8,8 @@ import type { Version } from "./types";
 import MACHINES from "../data/machines.json";
 import MOVE_DATA from "../data/moves.json";
 
-const SPRITES = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon";
+const SPRITE_ROOT = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites";
+const SPRITES = `${SPRITE_ROOT}/pokemon`;
 
 // ---------- small helpers ----------
 
@@ -36,6 +37,9 @@ const vgRank = (ref: NamedRef) => rankOfVgId(idFromUrl(ref.url));
 export const dexNo = (id: number) => `#${String(id).padStart(3, "0")}`;
 
 export const spriteFor = (id: number, gen: Gen) => `${SPRITES}/versions/${GENS[gen].spriteSet}/${id}.png`;
+
+/** Bag icon of an item, e.g. "ultra-ball". */
+export const itemSprite = (slug: string) => `${SPRITE_ROOT}/items/${slug}.png`;
 
 // ---------- alternate forms ----------
 
@@ -232,25 +236,6 @@ export function damageTaken(types: PokemonType[], gen: Gen): Record<string, numb
     for (const t of rel.no_damage_from) if (t.name in mult) mult[t.name] = 0;
   }
   return mult;
-}
-
-// ---------- catch rate ----------
-
-// Capture rates cluster (3 legendaries, 45 starters, 255 early bugs…), so the
-// 0–5 ease scale uses thresholds that keep those clusters apart.
-// Upper bound of each level; labels are in strings.ts (catchLevels).
-const CATCH_LEVELS = [3, 30, 60, 120, 190, 255];
-
-/** 0 (legendary) … 5 (very easy). */
-export const catchLevel = (rate: number) => CATCH_LEVELS.findIndex((max) => rate <= max);
-
-/**
- * Approximate chance a plain Poké Ball catches it, no status condition (Gen 3–6).
- * The catch value is rate × (3·maxHP − 2·HP) / (3·maxHP), and a throw succeeds
- * with roughly value / 255: rate / 765 at full HP, about rate / 255 at 1 HP.
- */
-export function catchChance(rate: number, hp: "full" | "one"): number {
-  return Math.min(1, rate / (hp === "full" ? 765 : 255));
 }
 
 // ---------- stat calculator ----------

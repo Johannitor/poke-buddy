@@ -12,6 +12,7 @@ import { Header } from "./components/Header";
 import { Landing } from "./components/Landing";
 import { PokemonView } from "./components/PokemonView";
 import type { SearchBoxProps } from "./components/SearchBox";
+import { TypeChartWidget } from "./components/TypeChart";
 
 export default function App() {
   const [route, navigate] = useHashRoute();
@@ -44,9 +45,8 @@ export default function App() {
     content = (
       <PokemonView
         entry={entry}
-        version={{ gen: route.gen, vg: route.vg }}
-        form={route.form ?? null}
-        onForm={(form) => navigate({ ...route, form })}
+        route={route}
+        navigate={navigate}
         favorite={favorites.has(entry.slug)}
         onToggleFavorite={() => favorites.toggle(entry)}
       />
@@ -71,6 +71,7 @@ export default function App() {
           </p>
           <p className="opacity-75">{t.disclaimer}</p>
         </footer>
+        <TypeChartWidget gen={route.gen} />
       </div>
     </LangContext>
   );

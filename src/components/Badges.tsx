@@ -122,9 +122,25 @@ function IconBadge({ icon, background, children }: { icon: ReactNode; background
   );
 }
 
+const typeColor = (type: string) => TYPE_COLORS[type] ?? TYPE_COLORS.unknown;
+
+/** A type's icon on a square of its colour; `decorative` leaves out the name for screen readers. */
+export function TypeIcon({ type, decorative = false, small = false }: { type: string; decorative?: boolean; small?: boolean }) {
+  const lang = useLang();
+  return (
+    <span
+      className={`inline-grid place-items-center rounded-[3px] ${small ? "size-4 [&>svg]:size-3" : "size-[22px]"}`}
+      style={{ background: typeColor(type) }}
+    >
+      <Icon>{TYPE_ICONS[type] ?? TYPE_ICONS.unknown}</Icon>
+      {!decorative && <span className="sr-only">{typeName(type, lang)}</span>}
+    </span>
+  );
+}
+
 /** Type chip; `compact` drops the icon and centres the label (for narrow table cells). */
 export function TypeBadge({ type, compact = false }: { type: string; compact?: boolean }) {
-  const c = TYPE_COLORS[type] ?? TYPE_COLORS.unknown;
+  const c = typeColor(type);
   const name = typeName(type, useLang());
   const background = `linear-gradient(color-mix(in srgb, ${c} 88%, #fff), color-mix(in srgb, ${c} 80%, #000))`;
   if (compact) {

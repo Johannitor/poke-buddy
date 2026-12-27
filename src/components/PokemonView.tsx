@@ -6,16 +6,21 @@ import { useLang, useT } from "../lib/i18n";
 import { useLevel } from "../lib/level";
 import type { Lang } from "../lib/lang";
 import type { EvolutionChain, Pokemon, PokemonForm, PokemonSpecies } from "../lib/pokeapi-types";
+import { DEFAULT_CONDITIONS, captureRateFor } from "../lib/catch";
+import type { CatchTarget } from "../lib/catch";
 import {
   LATEST_RANK, abilitiesForGen, dexNo, localName, localized, introducedBy, spriteFor, statsForGen, typesForGen,
   varietiesInGame, varietyLabel, varietyTitle,
 } from "../lib/pokemon";
 import type { Variety } from "../lib/pokemon";
+import type { Route } from "../lib/route";
 import type { SpeciesEntry, Version } from "../lib/types";
 import { Abilities } from "./Abilities";
 import { TypeBadge } from "./Badges";
 import { Card, CardSection, Message } from "./Card";
+import { CatchCalculator } from "./CatchCalculator";
 import { CatchRate } from "./CatchRate";
+import { Dialog } from "./Dialog";
 import { Evolution } from "./Evolution";
 import { MoveDialog } from "./MoveDialog";
 import { LevelControl } from "./LevelControl";
@@ -64,24 +69,28 @@ function pickVariety({ species, varieties }: Loaded, form: string | null, vg: st
 
 export function PokemonView({
   entry,
-  version,
-  form,
-  onForm,
+  route,
+  navigate,
   favorite,
   onToggleFavorite,
 }: {
   entry: SpeciesEntry;
-  version: Version;
-  form: string | null;
-  onForm: (form: string | null) => void;
+  route: Route;
+  navigate: (r: Route) => void;
   favorite: boolean;
   onToggleFavorite: () => void;
 }) {
+  const version: Version = { gen: route.gen, vg: route.vg };
+  const form = route.form ?? null;
+  const onForm = (form: string | null) => navigate({ ...route, form });
   const state = useAsync(() => loadPokemon(entry.id), [entry.id]);
   const [level, setLevel] = useLevel();
   const [openMove, setOpenMove] = useState<string | null>(null);
   const lang = useLang();
   const t = useT();
+  // The catch calculator; its conditions are kept here so they survive switching to another Pokémon.
+  const [catching, setCatching] = useState(false);
+  const [conditions, setConditions] = useState(DEFAULT_CONDITIONS);
   useDocumentTitle(state.status === "done" ? pickVariety(state.data, form, version.vg, lang).name : entry.names[lang]);
 
   if (state.status === "loading") return <Message>{t.loadingPokemon(entry.names[lang])}</Message>;
@@ -107,10 +116,23 @@ export function PokemonView({
   const types = typesForGen(pokemon, version.gen);
   const battleOnly = current.form?.is_battle_only;
 
+  // Battle-only forms (Megas, …) are never wild, so the default form is the one to catch.
+  const wild = battleOnly ? base : current;
+  const wildStats = statsForGen(wild.pokemon, version.gen);
+  const target: CatchTarget = {
+    speciesId: species.id,
+    rate: captureRateFor(species.id, species.capture_rate, version.vg),
+    level,
+    types: typesForGen(wild.pokemon, version.gen),
+    baseHp: wildStats.hp,
+    baseSpeed: wildStats.speed,
+    weight: wild.pokemon.weight,
+  };
+
   return (
     <>
       <LevelControl level={level} onLevel={setLevel} />
-      <div className="grid items-start gap-4 min-[900px]:grid-cols-[360px_1fr]">
+      <div className="grid items-start gap-4 min-[900px]:grid-cols-[396px_1fr]">
         <div className="flex flex-col gap-4">
           <Card>
             <div className="flex items-center gap-4">
@@ -158,7 +180,7 @@ export function PokemonView({
               </CardSection>
             )}
 
-            <CatchRate rate={species.capture_rate} />
+            <CatchRate target={target} vg={version.vg} onOpenCalculator={() => setCatching(true)} />
             <Abilities abilities={abilitiesForGen(pokemon, version.gen)} version={version} />
           </Card>
 
@@ -177,6 +199,19 @@ export function PokemonView({
       </div>
 
       <StatCalculator stats={statsForGen(pokemon, version.gen)} level={level} />
+      <Dialog open={catching} onClose={() => setCatching(false)} label={t.catchCalculator} className="w-[min(960px,calc(100vw-32px))]">
+        {catching && (
+          <CatchCalculator
+            name={varietyTitle(wild, speciesName, lang)}
+            sprite={wild === current ? sprite : spriteFor(species.id, version.gen)}
+            target={target}
+            vg={version.vg}
+            onLevel={setLevel}
+            conditions={conditions}
+            onConditions={setConditions}
+          />
+        )}
+      </Dialog>
       <MoveDialog slug={openMove} vg={version.vg} onClose={() => setOpenMove(null)} />
     </>
   );
