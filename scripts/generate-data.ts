@@ -3,12 +3,12 @@
 //   src/data/species.json   every species up to the newest supported gen, with its names
 //   src/data/moves.json     the table's columns and names of every move up to that gen
 //   src/data/machines.json  which TM/HM teaches each move in every supported game
-//   src/data/names.json     names of types, move targets, and the items and places evolutions use
+//   src/data/names.json     names of types, move targets, Poké Balls, and the items and places evolutions use
 // Reads the CSV files PokéAPI itself is built from, pinned to one upstream
 // commit so regenerating is reproducible. Re-run after adding a game to GENS,
 // a language to LANGS (or after bumping POKEAPI_COMMIT) with `npm run generate:data`.
 import { writeFile } from "node:fs/promises";
-import { GENS, GEN_LIST, VG_RANK } from "../src/lib/constants.ts";
+import { BALLS, GENS, GEN_LIST, VG_RANK } from "../src/lib/constants.ts";
 import type { Gen } from "../src/lib/constants.ts";
 import { LANGS } from "../src/lib/lang.ts";
 import type { Localized } from "../src/lib/lang.ts";
@@ -187,14 +187,17 @@ function namesBySlug(rows: Row[], names: Map<string, Localized>, ids?: Set<strin
   );
 }
 
-// Only the items and places that evolutions of supported species mention.
+// Only the items and places that evolutions of supported species mention, plus the Poké Balls.
 const supportedEvolutions = evolutions.filter((e) => Number(e.evolved_species_id) <= maxId);
 const usedIds = (...columns: string[]) => new Set(supportedEvolutions.flatMap((e) => columns.map((c) => e[c]).filter(Boolean)));
+
+const ballIds = items.filter((r) => (BALLS as readonly string[]).includes(r.identifier)).map((r) => r.id);
+if (ballIds.length !== BALLS.length) throw new Error(`Found ${ballIds.length} balls, expected ${BALLS.length}`);
 
 const names = {
   types: namesBySlug(types, localizedNames(typeNames, "type_id")),
   targets: namesBySlug(targets, localizedNames(targetProse, "move_target_id")),
-  items: namesBySlug(items, localizedNames(itemNames, "item_id"), usedIds("trigger_item_id", "held_item_id")),
+  items: namesBySlug(items, localizedNames(itemNames, "item_id"), new Set([...usedIds("trigger_item_id", "held_item_id"), ...ballIds])),
   locations: namesBySlug(locations, localizedNames(locationNames, "location_id"), usedIds("location_id")),
 };
 for (const [kind, map] of Object.entries(names)) console.log(`${Object.keys(map).length} ${kind}`);
