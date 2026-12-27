@@ -1,8 +1,9 @@
 import { getJSON } from "../lib/api";
 import { useAsync } from "../lib/hooks";
 import { useLang, useT } from "../lib/i18n";
+import { abilityName } from "../lib/names";
 import type { Ability } from "../lib/pokeapi-types";
-import { flavorTextForVg, genNumber, localName, shortEffect } from "../lib/pokemon";
+import { flavorTextForVg, genNumber, shortEffect } from "../lib/pokemon";
 import type { AbilityRef } from "../lib/pokemon";
 import type { Version } from "../lib/types";
 import { CardSection } from "./Card";
@@ -33,7 +34,7 @@ export function Abilities({ abilities, version }: { abilities: AbilityRef[]; ver
             return (
               <li key={ref.slug} className="text-[13px]">
                 <div className="flex items-center gap-2 font-semibold">
-                  {localName(a?.names, ref.slug, lang)}
+                  {abilityName(ref.slug, lang)}
                   {ref.hidden && (
                     <span className="rounded-[3px] border border-line px-1.5 text-[10px] font-semibold uppercase tracking-wide text-muted">
                       {t.hidden}

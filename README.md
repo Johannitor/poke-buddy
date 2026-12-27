@@ -201,8 +201,12 @@ pinned to one upstream commit (`POKEAPI_COMMIT`) so regenerating is reproducible
   supported game.
 - [`src/data/species.json`](src/data/species.json): every species up to Gen VI with its names, so
   search (in every language) needs no request.
-- [`src/data/names.json`](src/data/names.json): names of types, move targets, Poké Balls, and the items and
-  places evolutions mention.
+- [`src/data/names.json`](src/data/names.json): names of types, abilities, move targets, Poké Balls, and
+  the items and places evolutions mention.
+
+PokéAPI only keeps the newest name of a move, ability or item, but some were renamed after
+Gen VI (in German, Foresight was "Gesichte" until Gen VIII made it "Scharfblick"). Those names
+therefore come from a second pinned commit from before Gen VII (`GEN6_NAMES_COMMIT`).
 
 All are committed and bundled with the app, so the moves table and search work without any
 requests. Only a move's in-game description and effect text are still

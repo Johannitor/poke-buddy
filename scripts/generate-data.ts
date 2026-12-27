@@ -3,7 +3,7 @@
 //   src/data/species.json   every species up to the newest supported gen, with its names
 //   src/data/moves.json     the table's columns and names of every move up to that gen
 //   src/data/machines.json  which TM/HM teaches each move in every supported game
-//   src/data/names.json     names of types, move targets, Poké Balls, and the items and places evolutions use
+//   src/data/names.json     names of types, abilities, move targets, Poké Balls, and the items and places evolutions use
 // Reads the CSV files PokéAPI itself is built from, pinned to one upstream
 // commit so regenerating is reproducible. Re-run after adding a game to GENS,
 // a language to LANGS (or after bumping POKEAPI_COMMIT) with `npm run generate:data`.
@@ -16,6 +16,11 @@ import type { MoveData } from "../src/lib/pokemon.ts";
 
 // https://github.com/PokeAPI/pokeapi/tree/<commit>/data/v2/csv
 const POKEAPI_COMMIT = "2bf639e5572812a67d2b94903fdcb9d095f5aeb2";
+// PokéAPI keeps one name per language, the newest, but Gen VII and later renamed some moves,
+// abilities and items (Foresight: "Gesichte" → "Scharfblick" in Gen VIII). This is the last
+// commit from before Gen VII, so its names are the ones every supported game uses.
+// Supporting a later gen needs names per gen instead.
+const GEN6_NAMES_COMMIT = "d0909e1cc31b4bc0ff8af669254bd3ff6308108d";
 const FIRST_HM = 101; // machines.csv numbers HMs from 101 (= HM01)
 
 type Row = Record<string, string>;
@@ -51,23 +56,28 @@ function parseCsv(text: string): Row[] {
   return body.map((r) => Object.fromEntries(header.map((h, i) => [h, r[i] ?? ""])));
 }
 
-async function loadCsv(name: string): Promise<Row[]> {
-  const url = `https://raw.githubusercontent.com/PokeAPI/pokeapi/${POKEAPI_COMMIT}/data/v2/csv/${name}.csv`;
+async function loadCsv(name: string, commit = POKEAPI_COMMIT): Promise<Row[]> {
+  const url = `https://raw.githubusercontent.com/PokeAPI/pokeapi/${commit}/data/v2/csv/${name}.csv`;
   const res = await fetch(url);
   if (!res.ok) throw new Error(`${res.status} for ${url}`);
   return parseCsv(await res.text());
 }
 
+/** Today's names, then the Gen VI ones: localizedNames lets later rows win, so new names only fill gaps. */
+const loadNamesAsOfGen6 = async (name: string) =>
+  (await Promise.all([loadCsv(name), loadCsv(name, GEN6_NAMES_COMMIT)])).flat();
+
 const [
-  moveRows, changelog, machineRows, moveNames, versionGroups, types, damageClasses, targets, languages,
-  speciesRows, speciesNames, typeNames, targetProse, items, itemNames, locations, locationNames, evolutions,
+  moveRows, changelog, machineRows, versionGroups, types, damageClasses, targets, languages,
+  speciesRows, speciesNames, typeNames, targetProse, items, locations, locationNames, evolutions, abilities,
 ] = await Promise.all(
   [
-    "moves", "move_changelog", "machines", "move_names", "version_groups", "types", "move_damage_classes", "move_targets", "languages",
-    "pokemon_species", "pokemon_species_names", "type_names", "move_target_prose", "items", "item_names", "locations", "location_names",
-    "pokemon_evolution",
-  ].map(loadCsv),
+    "moves", "move_changelog", "machines", "version_groups", "types", "move_damage_classes", "move_targets", "languages",
+    "pokemon_species", "pokemon_species_names", "type_names", "move_target_prose", "items", "locations", "location_names",
+    "pokemon_evolution", "abilities",
+  ].map((name) => loadCsv(name)),
 );
+const [moveNames, itemNames, abilityNames] = await Promise.all(["move_names", "item_names", "ability_names"].map(loadNamesAsOfGen6));
 
 /** id → identifier lookup for one of the small reference tables. */
 const identifiers = (rows: Row[]) => new Map(rows.map((r) => [r.id, r.identifier]));
@@ -175,7 +185,7 @@ const species = speciesRows
 if (species.length !== maxId) throw new Error(`Found ${species.length} species, expected ${maxId}`);
 console.log(`${species.length} species`);
 
-// ---------- names.json: { types, targets, items, locations }, each { [slug]: names } ----------
+// ---------- names.json: { types, abilities, targets, items, locations }, each { [slug]: names } ----------
 
 /** slug → names for the given ids, in id order. */
 function namesBySlug(rows: Row[], names: Map<string, Localized>, ids?: Set<string>) {
@@ -194,8 +204,11 @@ const usedIds = (...columns: string[]) => new Set(supportedEvolutions.flatMap((e
 const ballIds = items.filter((r) => (BALLS as readonly string[]).includes(r.identifier)).map((r) => r.id);
 if (ballIds.length !== BALLS.length) throw new Error(`Found ${ballIds.length} balls, expected ${BALLS.length}`);
 
+const abilityIds = abilities.filter((r) => r.is_main_series === "1" && Number(r.generation_id) <= maxGen).map((r) => r.id);
+
 const names = {
   types: namesBySlug(types, localizedNames(typeNames, "type_id")),
+  abilities: namesBySlug(abilities, localizedNames(abilityNames, "ability_id"), new Set(abilityIds)),
   targets: namesBySlug(targets, localizedNames(targetProse, "move_target_id")),
   items: namesBySlug(items, localizedNames(itemNames, "item_id"), new Set([...usedIds("trigger_item_id", "held_item_id"), ...ballIds])),
   locations: namesBySlug(locations, localizedNames(locationNames, "location_id"), usedIds("location_id")),
